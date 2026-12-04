@@ -10,13 +10,18 @@ base {
 
 repositories {
     mavenCentral()
+    maven("https://repo.papermc.io/repository/maven-public/")
+}
+
+dependencies {
+    api("io.papermc.paper:paper-api:${providers.gradleProperty("paper_api_version").get()}")
 }
 
 java {
     withSourcesJar()
 
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
 }
 
