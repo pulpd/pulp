@@ -7,7 +7,7 @@ import dev.pulpd.pulp.impl.plugin.source.PluginArchive;
 /**
  * Compares an archive's file system with the JDK's default
  */
-public class DefaultFileSystemArchiveCheck implements ArchiveDiskCheck {
+public final class DefaultFileSystemArchiveCheck implements ArchiveDiskCheck {
 
     /**
      * Creates the check.

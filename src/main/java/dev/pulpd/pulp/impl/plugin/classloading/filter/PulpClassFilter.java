@@ -7,7 +7,7 @@ package dev.pulpd.pulp.impl.plugin.classloading.filter;
  *          own classes under {@code dev.pulpd.} (even if bad practice) still loads them
  *          from its jar.
  */
-public class PulpClassFilter implements ParentClassFilter {
+public final class PulpClassFilter implements ParentClassFilter {
 
     private static final String PLUGIN_API = "dev.pulpd.pulp.api.";
     private static final String PULPD = "dev.pulpd.";

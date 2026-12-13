@@ -11,7 +11,7 @@ import dev.pulpd.pulp.impl.test.UnitTestIgnored;
 /**
  * Creates a plugin's class loader from the settings every plugin shares. It does not register the loader.
  */
-public class DefaultPluginClassLoaderFactory implements PluginClassLoaderFactory {
+public final class DefaultPluginClassLoaderFactory implements PluginClassLoaderFactory {
 
     private final ClassLoaderSettings settings;
     private final ClassLookupFactory lookups;

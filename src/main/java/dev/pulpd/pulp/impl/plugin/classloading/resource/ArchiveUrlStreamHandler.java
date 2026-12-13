@@ -10,7 +10,7 @@ import dev.pulpd.pulp.impl.test.UnitTestIgnored;
 /**
  * Opens plugin archive URLs for one archive on any FS.
  */
-public class ArchiveUrlStreamHandler extends URLStreamHandler {
+public final class ArchiveUrlStreamHandler extends URLStreamHandler {
 
     private final PluginArchive archive;
     private final ArchiveConnectionFactory connections;
