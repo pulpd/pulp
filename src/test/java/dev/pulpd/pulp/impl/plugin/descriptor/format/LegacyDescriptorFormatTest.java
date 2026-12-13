@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LegacyDescriptorFormatTest {
 
@@ -54,5 +55,10 @@ class LegacyDescriptorFormatTest {
     @Test
     void rejectsAFileWithoutAName() {
         assertThrows(InvalidDescriptionException.class, () -> this.format.parse(yaml("version: 1.0\nmain: shop.Main\n")));
+    }
+
+    @Test
+    void alwaysOpensTheClassLoader() throws Exception {
+        assertTrue(this.format.parse(yaml("name: Shop\nversion: 1.0\nmain: shop.Main\n")).openClassLoader());
     }
 }

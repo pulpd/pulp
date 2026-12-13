@@ -27,6 +27,19 @@ public final class Descriptors {
     public static Descriptor descriptor(String name, Dependency... dependencies) {
         PluginMeta meta = lenient(PluginMeta.class);
         when(meta.getName()).thenReturn(name);
-        return new Descriptor(DescriptorKind.LEGACY, meta, List.of(dependencies));
+        return new Descriptor(DescriptorKind.LEGACY, meta, List.of(dependencies), true);
+    }
+
+    /**
+     * Creates a Paper descriptor with a name and an open class loader setting.
+     *
+     * @param name the plugin's name
+     * @param open whether the plugin's class loader is open
+     * @return the mocked descriptor
+     */
+    public static Descriptor paper(String name, boolean open) {
+        PluginMeta meta = lenient(PluginMeta.class);
+        when(meta.getName()).thenReturn(name);
+        return new Descriptor(DescriptorKind.PAPER, meta, List.of(), open);
     }
 }

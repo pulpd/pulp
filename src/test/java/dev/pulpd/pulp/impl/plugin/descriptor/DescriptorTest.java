@@ -28,14 +28,14 @@ class DescriptorTest {
     void takesItsNameFromTheMetadata() {
         when(this.meta.getName()).thenReturn("Shop");
 
-        assertEquals("Shop", new Descriptor(DescriptorKind.LEGACY, this.meta, List.of()).name());
+        assertEquals("Shop", new Descriptor(DescriptorKind.LEGACY, this.meta, List.of(), true).name());
     }
 
     @Test
     void copiesTheDependencies() {
         List<Dependency> dependencies = new ArrayList<>(List.of(this.dependency));
 
-        Descriptor descriptor = new Descriptor(DescriptorKind.PAPER, this.meta, dependencies);
+        Descriptor descriptor = new Descriptor(DescriptorKind.PAPER, this.meta, dependencies, false);
         dependencies.clear();
 
         assertEquals(List.of(this.dependency), descriptor.dependencies());
@@ -43,7 +43,7 @@ class DescriptorTest {
 
     @Test
     void rejectsAMissingKindOrMeta() {
-        assertThrows(NullPointerException.class, () -> new Descriptor(null, this.meta, List.of()));
-        assertThrows(NullPointerException.class, () -> new Descriptor(DescriptorKind.LEGACY, null, List.of()));
+        assertThrows(NullPointerException.class, () -> new Descriptor(null, this.meta, List.of(), true));
+        assertThrows(NullPointerException.class, () -> new Descriptor(DescriptorKind.LEGACY, null, List.of(), true));
     }
 }

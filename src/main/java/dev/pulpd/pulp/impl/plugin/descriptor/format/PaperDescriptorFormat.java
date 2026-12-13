@@ -20,6 +20,9 @@ import org.bukkit.plugin.PluginDescriptionFile;
 /**
  * Parses Paper's {@code paper-plugin.yml}.
  *
+ * <p>{@code has-open-classloader} is used to determine whether plugins that did not join this
+ * plugin's classpath can load its classes. Defaults to {@code false}
+ *
  * @apiNote {@code bootstrapper:} and {@code loader:} are rejected until Pulp implement Paper's
  *          bootstrap and plugin loader APIs.
  */
@@ -45,7 +48,8 @@ public final class PaperDescriptorFormat implements DescriptorFormat {
             if (yaml.contains(key))
                 throw new InvalidDescriptionException(meta.getName() + ": '" + key + "' in paper-plugin.yml is not supported yet.");
         }
-        return new Descriptor(DescriptorKind.PAPER, meta, declaredDependencies(yaml, meta.getName()));
+        return new Descriptor(DescriptorKind.PAPER, meta, declaredDependencies(yaml, meta.getName()),
+                yaml.getBoolean("has-open-classloader", false));
     }
 
     private List<Dependency> declaredDependencies(YamlConfiguration yaml, String plugin) throws InvalidDescriptionException {

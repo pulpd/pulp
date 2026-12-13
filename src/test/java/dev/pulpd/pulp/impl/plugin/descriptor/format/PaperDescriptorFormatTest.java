@@ -14,7 +14,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PaperDescriptorFormatTest {
 
@@ -73,5 +75,20 @@ class PaperDescriptorFormatTest {
     @Test
     void rejectsAnUnknownLoadValue() {
         assertThrows(InvalidDescriptionException.class, () -> parse(HEADER + "dependencies:\n  server: \n    Economy:\n      load: SOMETIME\n"));
+    }
+
+    @Test
+    void readsAnOpenClassLoaderSetToTrue() throws Exception {
+        assertTrue(parse(HEADER + "has-open-classloader: true\n").openClassLoader());
+    }
+
+    @Test
+    void readsAnOpenClassLoaderSetToFalse() throws Exception {
+        assertFalse(parse(HEADER + "has-open-classloader: false\n").openClassLoader());
+    }
+
+    @Test
+    void isolatesThePluginWhenTheKeyIsMissing() throws Exception {
+        assertFalse(parse(HEADER).openClassLoader());
     }
 }

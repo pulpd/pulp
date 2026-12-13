@@ -34,6 +34,6 @@ public final class LegacyDescriptorFormat implements DescriptorFormat {
         meta.getDepend().forEach(name -> declared.add(new Dependency(name, true, DependencyPosition.BEFORE, true)));
         meta.getSoftDepend().forEach(name -> declared.add(new Dependency(name, false, DependencyPosition.BEFORE, true)));
         meta.getLoadBefore().forEach(name -> declared.add(new Dependency(name, false, DependencyPosition.AFTER, false)));
-        return new Descriptor(DescriptorKind.LEGACY, meta, declared);
+        return new Descriptor(DescriptorKind.LEGACY, meta, declared, true);
     }
 }

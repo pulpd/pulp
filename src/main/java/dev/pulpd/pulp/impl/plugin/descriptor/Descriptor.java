@@ -12,8 +12,9 @@ import io.papermc.paper.plugin.configuration.PluginMeta;
  * @param kind the format the plugin declared itself with
  * @param meta the plugin's metadata
  * @param dependencies the other plugins this one names
+ * @param openClassLoader whether plugins that did not join this plugin's classpath may load its classes
  */
-public record Descriptor(DescriptorKind kind, PluginMeta meta, List<Dependency> dependencies) {
+public record Descriptor(DescriptorKind kind, PluginMeta meta, List<Dependency> dependencies, boolean openClassLoader) {
 
     /**
      * Checks the components and copies the dependency list.
@@ -21,6 +22,7 @@ public record Descriptor(DescriptorKind kind, PluginMeta meta, List<Dependency> 
      * @param kind the format the plugin declared itself with
      * @param meta the plugin's metadata
      * @param dependencies the other plugins this one names
+     * @param openClassLoader whether plugins that did not join this plugin's classpath may load its classes
      */
     public Descriptor {
         Objects.requireNonNull(kind, "kind");
@@ -36,6 +38,6 @@ public record Descriptor(DescriptorKind kind, PluginMeta meta, List<Dependency> 
      * @return the name from the plugin's metadata
      */
     public String name() {
-        return meta().getName();
+        return this.meta().getName();
     }
 }
