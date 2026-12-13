@@ -3,6 +3,7 @@ package dev.pulpd.pulp.impl.plugin.source;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
 import java.nio.file.Path;
 import java.util.jar.Manifest;
 
@@ -19,6 +20,15 @@ public interface PluginArchive extends Closeable {
      * @return the archive's path, handed to the plugin as its file and used for its resources
      */
     Path location();
+
+    /**
+     * Returns where the archive is on disk as a URI.
+     *
+     * @return the archive's URI, used as the code source of plugin's classes
+     */
+    default URI locationUri() {
+        return location().toUri();
+    }
 
     /**
      * Checks whether the archive has an entry.

@@ -1,6 +1,7 @@
 package dev.pulpd.pulp.impl.plugin.source;
 
 import java.io.ByteArrayInputStream;
+import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -9,12 +10,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.doReturn;
 
 @ExtendWith(MockitoExtension.class)
 class PluginArchiveTest {
 
+    // calls real methods, use doReturn for safety!!
     @Mock(answer = Answers.CALLS_REAL_METHODS)
     private PluginArchive archive;
 
@@ -30,5 +33,13 @@ class PluginArchiveTest {
         doReturn(null).when(this.archive).open("missing.yml");
 
         assertNull(this.archive.read("missing.yml"));
+    }
+
+    @Test
+    void describesItsLocationAsAUri() {
+        Path jar = Path.of("shop.jar");
+        doReturn(jar).when(this.archive.location());
+
+        assertEquals(jar.toUri(), this.archive.locationUri());
     }
 }
