@@ -38,7 +38,7 @@ class PluginArchiveTest {
     @Test
     void describesItsLocationAsAUri() {
         Path jar = Path.of("shop.jar");
-        doReturn(jar).when(this.archive.location());
+        doReturn(jar).when(this.archive).location();
 
         assertEquals(jar.toUri(), this.archive.locationUri());
     }
