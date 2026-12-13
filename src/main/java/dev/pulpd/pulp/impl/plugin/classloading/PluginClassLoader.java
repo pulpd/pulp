@@ -6,7 +6,6 @@ import java.io.UncheckedIOException;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.security.ProtectionDomain;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
@@ -143,22 +142,18 @@ public final class PluginClassLoader extends URLClassLoader implements OwnClassF
     }
 
     /**
-     * Finds a file, looking in the plugin's own archive before the parent as Paper's plugin class loader
-     * does.
+     * Finds a file, looking in the plugin's own archive.
      *
      * @param name the file's path inside the archive
-     * @return the URL of the file, or {@code null} if neither the archive nor the parent has it
+     * @return the URL of the file, or {@code null} if the archive does not have it
      */
     @Override
     public @Nullable URL getResource(String name) {
-        URL own = findResource(name);
-        if (own != null) return own;
-        ClassLoader parent = getParent();
-        return parent == null ? null : parent.getResource(name);
+        return findResource(name);
     }
 
     /**
-     * Lists the files with a name, the plugin's own first and then the parent's.
+     * Lists the files with a name in the plugin's own archive.
      *
      * @param name the file's path inside the archive
      * @return the URLs of every file found
@@ -166,10 +161,7 @@ public final class PluginClassLoader extends URLClassLoader implements OwnClassF
      */
     @Override
     public Enumeration<URL> getResources(String name) throws IOException {
-        List<URL> all = new ArrayList<>(Collections.list(findResources(name)));
-        ClassLoader parent = getParent();
-        if (parent != null) all.addAll(Collections.list(parent.getResources(name)));
-        return Collections.enumeration(all);
+        return findResources(name);
     }
 
     @Override

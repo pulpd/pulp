@@ -7,6 +7,7 @@ import java.net.URLClassLoader;
 import java.security.CodeSigner;
 import java.security.CodeSource;
 import java.security.ProtectionDomain;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -384,29 +385,22 @@ class PluginClassLoaderTest {
     }
 
     @Test
-    void getResourceFallsBackToTheParentWhenTheArchiveLacksTheFile() throws Exception {
+    void getResourceIgnoresTheParentWhenTheArchiveLacksTheFile() throws Exception {
         URL fromParent = URI.create("file:///parent/config.yml").toURL();
         when(this.resources.locate(this.archive, "config.yml")).thenReturn(null);
 
-        assertSame(fromParent, withParent(new ServingClassLoader(fromParent)).getResource("config.yml"));
+        assertNull(withParent(new ServingClassLoader(fromParent)).getResource("config.yml"));
     }
 
     @Test
-    void getResourceFindsNothingWithoutAParentWhenTheArchiveLacksTheFile() throws Exception {
-        when(this.resources.locate(this.archive, "config.yml")).thenReturn(null);
-
-        assertNull(this.loader.getResource("config.yml"));
-    }
-
-    @Test
-    void getResourcesListsTheArchiveFileBeforeTheParentFile() throws Exception {
+    void getResourcesListsOnlyTheArchiveFile() throws Exception {
         URL own = URI.create("file:///own/config.yml").toURL();
         URL fromParent = URI.create("file:///parent/config.yml").toURL();
         when(this.resources.locate(this.archive, "config.yml")).thenReturn(own);
 
-        var all = Collections.list(withParent(new ServingClassLoader(fromParent)).getResources("config.yml"));
+        ArrayList<URL> all = Collections.list(withParent(new ServingClassLoader(fromParent)).getResources("config.yml"));
 
-        assertEquals(List.of(own, fromParent), all);
+        assertEquals(List.of(own), all);
     }
 
     private PluginClassLoader withParent(ClassLoader parent) {
