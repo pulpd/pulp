@@ -17,6 +17,6 @@ public final class DescriptorOpenLoaderPolicy implements OpenLoaderPolicy {
 
     @Override
     public boolean isOpen(Descriptor descriptor) {
-        return false;
+        return descriptor.openClassLoader();
     }
 }
