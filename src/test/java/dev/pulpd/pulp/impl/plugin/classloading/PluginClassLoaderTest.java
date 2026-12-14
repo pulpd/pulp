@@ -7,7 +7,6 @@ import java.net.URLClassLoader;
 import java.security.CodeSigner;
 import java.security.CodeSource;
 import java.security.ProtectionDomain;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +24,7 @@ import dev.pulpd.pulp.impl.plugin.classloading.resource.ResourceLocator;
 import dev.pulpd.pulp.impl.plugin.classloading.settings.ClassLoaderSettings;
 import dev.pulpd.pulp.impl.plugin.descriptor.Descriptor;
 import dev.pulpd.pulp.impl.plugin.descriptor.fixture.Descriptors;
+import dev.pulpd.pulp.impl.plugin.library.loader.LibraryClasses;
 import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
 import dev.pulpd.pulp.impl.plugin.source.PluginArchive;
 import dev.pulpd.pulp.loader.api.classloading.spi.ClassTransformer;
@@ -42,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -77,6 +78,9 @@ class PluginClassLoaderTest {
     private final ProtectionDomain domain = new ProtectionDomain(null, null);
 
     @Mock
+    private LibraryClasses libraries;
+
+    @Mock
     private JavaPlugin plugin;
 
     private final Descriptor descriptor = Descriptors.descriptor("Shop");
@@ -86,12 +90,12 @@ class PluginClassLoaderTest {
     private PluginClassLoader loader;
 
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() throws IOException {
         this.bytes = ClassBytes.of(SampleClass.class);
         ClassLoaderSettings settings = new ClassLoaderSettings(null, this.parentClasses, this.transformer,
                 this.resources, this.packages, this.initializer);
         this.loader = new PluginClassLoader(new PluginCandidate(this.archive, this.descriptor), settings, this.lookup,
-                this.domain);
+                this.libraries, this.domain);
     }
 
     private void parentServesObject() {
@@ -335,7 +339,7 @@ class PluginClassLoaderTest {
                 this.resources, this.packages, this.initializer);
 
         try (PluginClassLoader withJar = new PluginClassLoader(new PluginCandidate(this.archive, this.descriptor),
-                settings, this.lookup, located)) {
+                settings, this.lookup, this.libraries, located)) {
             assertArrayEquals(new URL[] {jar}, withJar.getURLs());
         }
     }
@@ -365,6 +369,7 @@ class PluginClassLoaderTest {
 
         assertThrows(ClassNotFoundException.class, () -> this.loader.findClass(NAME));
     }
+
     @Test
     void findClassReportsAnUnreadableClassAsNotFoundWithTheCause() throws Exception {
         IOException failure = new IOException("bad jar");
@@ -398,15 +403,72 @@ class PluginClassLoaderTest {
         URL fromParent = URI.create("file:///parent/config.yml").toURL();
         when(this.resources.locate(this.archive, "config.yml")).thenReturn(own);
 
-        ArrayList<URL> all = Collections.list(withParent(new ServingClassLoader(fromParent)).getResources("config.yml"));
+        List<URL> all = Collections.list(withParent(new ServingClassLoader(fromParent)).getResources("config.yml"));
 
         assertEquals(List.of(own), all);
+    }
+
+    @Test
+    void asksTheLibrariesAfterItsOwnJarAndBeforeOtherPlugins() throws Exception {
+        when(this.archive.read("com/lib/Util.class")).thenReturn(null);
+        when(this.libraries.find("com.lib.Util")).thenReturn(Optional.of(String.class));
+
+        assertSame(String.class, this.loader.loadClass("com.lib.Util"));
+        verifyNoInteractions(this.lookup);
+    }
+
+    @Test
+    void skipsTheLibrariesWhenToldNotToCheckThem() throws Exception {
+        when(this.archive.read("com/lib/Util.class")).thenReturn(null);
+        when(this.lookup.find("com.lib.Util")).thenReturn(null);
+
+        assertThrows(ClassNotFoundException.class, () -> this.loader.loadClass("com.lib.Util", false, true, false));
+        verifyNoInteractions(this.libraries);
+    }
+
+    @Test
+    void prefersItsOwnClassOverTheLibraries() throws Exception {
+        parentServesObject();
+        packageDetails("1.2");
+        archiveHolds(SampleClass.class, this.bytes);
+
+        assertSame(this.loader, this.loader.loadClass(NAME).getClassLoader());
+        verifyNoInteractions(this.libraries);
+    }
+
+    @Test
+    void closesItsLibrariesWithTheArchive() throws Exception {
+        this.loader.close();
+
+        verify(this.libraries).close();
+    }
+
+    @Test
+    void closesItsLibrariesEvenWhenTheArchiveCannotBeClosed() throws Exception {
+        IOException failure = new IOException("locked");
+        doThrow(failure).when(this.archive).close();
+
+        assertSame(failure, assertThrows(IOException.class, () -> this.loader.close()));
+        verify(this.libraries).close();
+    }
+
+    @Test
+    void throwsTheFirstCloseFailureAndKeepsTheOthersAsSuppressed() throws Exception {
+        IOException first = new IOException("archive");
+        IOException second = new IOException("libraries");
+        doThrow(first).when(this.archive).close();
+        doThrow(second).when(this.libraries).close();
+
+        IOException thrown = assertThrows(IOException.class, () -> this.loader.close());
+
+        assertSame(first, thrown);
+        assertSame(second, thrown.getSuppressed()[0]);
     }
 
     private PluginClassLoader withParent(ClassLoader parent) {
         ClassLoaderSettings settings = new ClassLoaderSettings(parent, this.parentClasses, this.transformer,
                 this.resources, this.packages, this.initializer);
         return new PluginClassLoader(new PluginCandidate(this.archive, this.descriptor), settings, this.lookup,
-                this.domain);
+                this.libraries, this.domain);
     }
 }

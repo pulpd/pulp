@@ -15,6 +15,7 @@ import dev.pulpd.pulp.impl.plugin.classloading.lookup.ClassLookup;
 import dev.pulpd.pulp.impl.plugin.classloading.packaging.PackageAttributes;
 import dev.pulpd.pulp.impl.plugin.classloading.settings.ClassLoaderSettings;
 import dev.pulpd.pulp.impl.plugin.classloading.visibility.OwnClassFinder;
+import dev.pulpd.pulp.impl.plugin.library.loader.LibraryClasses;
 import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
 import dev.pulpd.pulp.impl.plugin.source.PluginArchive;
 import io.papermc.paper.plugin.configuration.PluginMeta;
@@ -35,14 +36,14 @@ import org.jspecify.annotations.Nullable;
  *         {@link dev.pulpd.pulp.impl.plugin.classloading.filter.FilteringClassLoader} shows)
  *     </li>
  *     <li>The plugin's own archive</li>
+ *     <li>The plugin's libraries</li>
  *     <li>Other plugins through the {@link ClassLookup}</li>
  * </ol>
  *
  * @apiNote It is a {@link ConfiguredPluginClassLoader} as Paper's {@link JavaPlugin} constructor refuses
  *          any other class loader. It extends {@link URLClassLoader} as Paper's own plugin class loader
  *          does, as plugins test for it and call {@code getURLs()} to find their jar. Classes and files
- *          are still found through the archive so the URL list is only informational. Plugin libraries
- *          are added by the library resolution step.
+ *          are still found through the archive so the URL list is only informational.
  */
 public final class PluginClassLoader extends URLClassLoader implements OwnClassFinder, ConfiguredPluginClassLoader, Closeable {
 
@@ -54,6 +55,7 @@ public final class PluginClassLoader extends URLClassLoader implements OwnClassF
     private final PluginArchive archive;
     private final ClassLoaderSettings settings;
     private final ClassLookup lookup;
+    private final LibraryClasses libraries;
     private final ProtectionDomain domain;
     private final AtomicReference<@Nullable JavaPlugin> plugin = new AtomicReference<>();
     private volatile @Nullable PackageAttributes attributes;
@@ -64,14 +66,17 @@ public final class PluginClassLoader extends URLClassLoader implements OwnClassF
      * @param candidate the plugin and its open archive
      * @param settings what every plugin class loader shares
      * @param lookup finds classes in other plugins
+     * @param libraries finds classes in the plugin's libraries, and is closed with the class loader
      * @param domain the protection domain the plugin's classes are defined in
      */
-    public PluginClassLoader(PluginCandidate candidate, ClassLoaderSettings settings, ClassLookup lookup, ProtectionDomain domain) {
+    public PluginClassLoader(PluginCandidate candidate, ClassLoaderSettings settings, ClassLookup lookup,
+                             LibraryClasses libraries, ProtectionDomain domain) {
         super(candidate.name(), urlsOf(domain), settings.parent());
         this.meta = candidate.descriptor().meta();
         this.archive = candidate.archive();
         this.settings = settings;
         this.lookup = lookup;
+        this.libraries = libraries;
         this.domain = domain;
     }
 
@@ -86,7 +91,7 @@ public final class PluginClassLoader extends URLClassLoader implements OwnClassF
      * @param name the binary name of the class
      * @param resolve whether to link the class
      * @param checkGlobal whether other plugins may supply the class
-     * @param checkLibraries whether the plugin's libraries may supply the class todo: ignored until libraries exist
+     * @param checkLibraries whether the plugin's libraries may supply the class
      * @return the class
      * @throws ClassNotFoundException if no allowed source has the class, or its bytes cannot be read
      */
@@ -100,6 +105,7 @@ public final class PluginClassLoader extends URLClassLoader implements OwnClassF
         } catch (UncheckedIOException e) {
             throw new ClassNotFoundException(name, e.getCause());
         }
+        if (found == null && checkLibraries) found = this.libraries.find(name).orElse(null);
         if (found == null && checkGlobal) found = this.lookup.find(name);
         if (found == null) throw new ClassNotFoundException(name);
         if (resolve) resolveClass(found);
@@ -157,10 +163,9 @@ public final class PluginClassLoader extends URLClassLoader implements OwnClassF
      *
      * @param name the file's path inside the archive
      * @return the URLs of every file found
-     * @throws IOException if the parent cannot list its files
      */
     @Override
-    public Enumeration<URL> getResources(String name) throws IOException {
+    public Enumeration<URL> getResources(String name) {
         return findResources(name);
     }
 
@@ -188,7 +193,7 @@ public final class PluginClassLoader extends URLClassLoader implements OwnClassF
      * Hands the loader the plugin instance it loaded and initialises that plugin. Called by
      * {@code JavaPlugin}'s constructor
      *
-     * @param plugin the {@link JavaPlugin} that should be interlinked with this class loader.
+     * @param plugin the plugin that was just constructed
      * @throws IllegalStateException if a plugin was already handed over
      */
     @Override
@@ -213,17 +218,40 @@ public final class PluginClassLoader extends URLClassLoader implements OwnClassF
     }
 
     /**
-     * CLoses the plugin's archive. Classes that are not loaded yet can no longer be loaded.
+     * Closes the plugin's archive and libraries. Classes that are not loaded yet can no longer be
+     * loaded.
      *
-     * @throws IOException if the archive cannot be closed
+     * @throws IOException if the archive or libraries cannot be closed
      */
     @Override
     public void close() throws IOException {
+        IOException failure = null;
         try {
             this.archive.close();
+        } catch (IOException e) {
+            failure = e;
         } finally {
-            super.close();
+            try {
+                try {
+                    this.libraries.close();
+                } catch (IOException e) {
+                    failure = merged(failure, e);
+                }
+            } finally {
+                try {
+                    super.close();
+                } catch (IOException e) {
+                    failure = merged(failure, e);
+                }
+            }
         }
+        if (failure != null) throw failure;
+    }
+
+    private static IOException merged(@Nullable IOException first, IOException next) {
+        if (first == null) return next;
+        first.addSuppressed(next);
+        return first;
     }
 
     private static URL[] urlsOf(ProtectionDomain domain) {
