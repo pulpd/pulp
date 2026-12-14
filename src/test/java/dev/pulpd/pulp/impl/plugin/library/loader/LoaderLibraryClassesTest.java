@@ -4,6 +4,8 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 import dev.pulpd.pulp.impl.plugin.source.fixture.TestJars;
@@ -39,6 +41,39 @@ class LoaderLibraryClassesTest {
 
         try (URLClassLoader loader = loaderOver(jar)) {
             assertTrue(new LoaderLibraryClasses(loader).find("com.example.Missing").isEmpty());
+        }
+    }
+
+    @Test
+    void findsAFileInALibraryJar() throws Exception {
+        Path jar = TestJars.jar(this.folder.resolve("lib.jar"),
+                Map.of("data.txt", "x".getBytes(StandardCharsets.UTF_8)));
+
+        try (URLClassLoader loader = loaderOver(jar)) {
+            assertEquals(loader.findResource("data.txt"), new LoaderLibraryClasses(loader).resource("data.txt"));
+        }
+    }
+
+    @Test
+    void findsNoFileTheParentHasButNoLibraryHas() throws Exception {
+        Path jar = TestJars.jar(this.folder.resolve("lib.jar"), Map.of());
+        String parentFile = "java/lang/String.class";
+
+        try (URLClassLoader loader = loaderOver(jar)) {
+            assertNotNull(loader.getResource(parentFile));
+            assertNull(new LoaderLibraryClasses(loader).resource(parentFile));
+        }
+    }
+
+    @Test
+    void listsOnlyTheFilesInLibraryJars() throws Exception {
+        Path jar = TestJars.jar(this.folder.resolve("lib.jar"),
+                Map.of("data.txt", "x".getBytes(StandardCharsets.UTF_8)));
+
+        try (URLClassLoader loader = loaderOver(jar)) {
+            List<URL> all = Collections.list(new LoaderLibraryClasses(loader).resources("data.txt"));
+
+            assertEquals(List.of(loader.findResource("data.txt")), all);
         }
     }
 

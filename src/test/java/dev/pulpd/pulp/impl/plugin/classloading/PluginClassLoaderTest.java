@@ -398,14 +398,43 @@ class PluginClassLoaderTest {
     }
 
     @Test
-    void getResourcesListsOnlyTheArchiveFile() throws Exception {
+    void getResourcesLeavesOutTheParentFile() throws Exception {
         URL own = URI.create("file:///own/config.yml").toURL();
         URL fromParent = URI.create("file:///parent/config.yml").toURL();
         when(this.resources.locate(this.archive, "config.yml")).thenReturn(own);
+        when(this.libraries.resources("config.yml")).thenReturn(Collections.emptyEnumeration());
 
         List<URL> all = Collections.list(withParent(new ServingClassLoader(fromParent)).getResources("config.yml"));
 
         assertEquals(List.of(own), all);
+    }
+
+    @Test
+    void getResourceFallsBackToTheLibrariesWhenTheArchiveLacksTheFile() throws Exception {
+        URL fromLibrary = URI.create("file:///lib/config.yml").toURL();
+        when(this.resources.locate(this.archive, "config.yml")).thenReturn(null);
+        when(this.libraries.resource("config.yml")).thenReturn(fromLibrary);
+
+        assertSame(fromLibrary, this.loader.getResource("config.yml"));
+    }
+
+    @Test
+    void getResourceDoesNotAskTheLibrariesWhenTheArchiveHasTheFile() throws Exception {
+        URL own = URI.create("file:///own/config.yml").toURL();
+        when(this.resources.locate(this.archive, "config.yml")).thenReturn(own);
+
+        assertSame(own, this.loader.getResource("config.yml"));
+        verifyNoInteractions(this.libraries);
+    }
+
+    @Test
+    void getResourcesListsTheArchiveFileBeforeTheLibraryFiles() throws Exception {
+        URL own = URI.create("file:///own/config.yml").toURL();
+        URL fromLibrary = URI.create("file:///lib/config.yml").toURL();
+        when(this.resources.locate(this.archive, "config.yml")).thenReturn(own);
+        when(this.libraries.resources("config.yml")).thenReturn(Collections.enumeration(List.of(fromLibrary)));
+
+        assertEquals(List.of(own, fromLibrary), Collections.list(this.loader.getResources("config.yml")));
     }
 
     @Test

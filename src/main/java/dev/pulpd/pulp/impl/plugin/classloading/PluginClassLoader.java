@@ -148,25 +148,29 @@ public final class PluginClassLoader extends URLClassLoader implements OwnClassF
     }
 
     /**
-     * Finds a file, looking in the plugin's own archive.
+     * Finds a file, looking in the plugin's own archive and its libraries.
      *
      * @param name the file's path inside the archive
-     * @return the URL of the file, or {@code null} if the archive does not have it
+     * @return the URL of the file, or {@code null} if neither the archive nor a library has it
      */
     @Override
     public @Nullable URL getResource(String name) {
-        return findResource(name);
+        URL own = findResource(name);
+        return own != null ? own : this.libraries.resource(name);
     }
 
     /**
-     * Lists the files with a name in the plugin's own archive.
+     * Lists the files with a name in the plugin's own archive and its libraries.
      *
      * @param name the file's path inside the archive
      * @return the URLs of every file found
+     * @throws IOException if a library jar cannot be read
      */
     @Override
-    public Enumeration<URL> getResources(String name) {
-        return findResources(name);
+    public Enumeration<URL> getResources(String name) throws IOException {
+        List<URL> all = Collections.list(findResources(name));
+        all.addAll(Collections.list(this.libraries.resources(name)));
+        return Collections.enumeration(all);
     }
 
     @Override
