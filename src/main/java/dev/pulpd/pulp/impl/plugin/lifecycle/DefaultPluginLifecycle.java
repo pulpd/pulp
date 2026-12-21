@@ -1,0 +1,155 @@
+package dev.pulpd.pulp.impl.plugin.lifecycle;
+
+import dev.pulpd.pulp.impl.plugin.dependency.LoadFailure;
+import dev.pulpd.pulp.impl.plugin.dependency.order.SortResult;
+import dev.pulpd.pulp.impl.plugin.key.NameKey;
+import dev.pulpd.pulp.impl.plugin.lifecycle.dependents.DependentFinder;
+import dev.pulpd.pulp.impl.plugin.lifecycle.discovery.PluginDiscovery;
+import dev.pulpd.pulp.impl.plugin.lifecycle.load.ManagedPluginFactory;
+import dev.pulpd.pulp.impl.plugin.lifecycle.retire.DependentRetirement;
+import dev.pulpd.pulp.impl.plugin.lifecycle.state.ManagedPlugin;
+import dev.pulpd.pulp.impl.plugin.lifecycle.state.PluginState;
+import dev.pulpd.pulp.impl.plugin.lifecycle.state.PluginStates;
+import dev.pulpd.pulp.impl.plugin.lifecycle.transition.PluginTransitions;
+import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
+import org.bukkit.plugin.InvalidPluginException;
+import org.bukkit.plugin.PluginLoadOrder;
+import org.slf4j.Logger;
+
+import java.io.IOException;
+import java.util.*;
+
+/**
+ * Orders the loading, enabling and disabling of plugins. Decides which loads first and which must
+ * go with a plugin that fails.
+ *
+ * <p>A plugin's class loader is only closed after its dependents have been retired so that no
+ * plugin loses classes it still needs.
+ *
+ * @apiNote Not thread safe: use it from the server thread only.
+ */
+public final class DefaultPluginLifecycle implements PluginLifecycle {
+
+    private final PluginDiscovery discovery;
+    private final ManagedPluginFactory factory;
+    private final PluginTransitions transitions;
+    private final PluginStates states;
+    private final DependentFinder dependents;
+    private final DependentRetirement retirement;
+    private final NameKey keys;
+    private final Logger logger;
+    private final Map<String, ManagedPlugin> plugins = new LinkedHashMap<>();
+
+    /**
+     * Creates a lifecycle.
+     *
+     * @param discovery finds the plugins and sorts them
+     * @param factory loads one plugin
+     * @param transitions enables, disables and fails one plugin
+     * @param states remembers each plugin's state
+     * @param dependents finds the plugins that require another plugin
+     * @param retirement deals with the dependents of a plugin before its class loader is closed
+     * @param keys turns plugin names into map keys
+     * @param logger where load failures are logged
+     */
+    public DefaultPluginLifecycle(PluginDiscovery discovery, ManagedPluginFactory factory,
+                                  PluginTransitions transitions, PluginStates states, DependentFinder dependents,
+                                  DependentRetirement retirement, NameKey keys, Logger logger) {
+        this.discovery = discovery;
+        this.factory = factory;
+        this.transitions = transitions;
+        this.states = states;
+        this.dependents = dependents;
+        this.retirement = retirement;
+        this.keys = keys;
+        this.logger = logger;
+    }
+
+    @Override
+    public void loadAll() {
+        SortResult sorted;
+        try {
+            sorted = this.discovery.discover();
+        } catch (IOException e) {
+            this.logger.error("Could not look for plugins", e);
+            return;
+        }
+        for (LoadFailure failure : sorted.failures())
+            this.logger.error("Could not load {}: {}", failure.plugin(), failure.reason());
+        Set<String> skipped = new HashSet<>();
+        for (PluginCandidate candidate : sorted.order())
+            if (!skipped.contains(this.keys.of(candidate.name()))) load(candidate, sorted.order(), skipped);
+    }
+
+    @Override
+    public void enableAll() {
+        enableAt(PluginLoadOrder.STARTUP);
+    }
+
+    @Override
+    public void enablePostWorld() {
+        enableAt(PluginLoadOrder.POSTWORLD);
+    }
+
+    @Override
+    public void disableAll() {
+        List<ManagedPlugin> reversed = new ArrayList<>(this.plugins.values());
+        Collections.reverse(reversed);
+        for (ManagedPlugin plugin : reversed)
+            if (isLive(plugin)) this.transitions.disable(plugin);
+    }
+
+    @Override
+    public boolean enable(String name) {
+        ManagedPlugin plugin = this.plugins.get(this.keys.of(name));
+        return plugin != null && this.states.of(plugin) == PluginState.LOADED && enableOne(plugin);
+    }
+
+    @Override
+    public boolean disable(String name) {
+        ManagedPlugin plugin = this.plugins.get(this.keys.of(name));
+        if (plugin == null || !isLive(plugin)) return false;
+        retireDependentsOf(plugin);
+        this.transitions.disable(plugin);
+        return true;
+    }
+
+    private void load(PluginCandidate candidate, List<PluginCandidate> all, Set<String> skipped) {
+        try {
+            this.plugins.put(this.keys.of(candidate.name()), this.factory.create(candidate));
+        } catch (InvalidPluginException | RuntimeException | LinkageError e) {
+            this.logger.error("Could not load {}", candidate.name(), e);
+            for (String dependent : this.dependents.find(candidate, all, List.of()))
+                if (skipped.add(this.keys.of(dependent)))
+                    this.logger.error("Could not load {}: it requires {}, which could not be loaded", dependent,
+                            candidate.name());
+        }
+    }
+
+    private void enableAt(PluginLoadOrder order) {
+        for (ManagedPlugin plugin : List.copyOf(this.plugins.values()))
+            if (this.states.of(plugin) == PluginState.LOADED && loadsAt(plugin, order)) enableOne(plugin);
+    }
+
+    private boolean loadsAt(ManagedPlugin plugin, PluginLoadOrder order) {
+        return plugin.candidate().descriptor().meta().getLoadOrder() == order;
+    }
+
+    private boolean enableOne(ManagedPlugin plugin) {
+        if (this.transitions.enable(plugin)) return true;
+        retireDependentsOf(plugin);
+        this.transitions.fail(plugin);
+        return false;
+    }
+
+    private void retireDependentsOf(ManagedPlugin plugin) {
+        List<ManagedPlugin> reversed = new ArrayList<>(this.plugins.values());
+        Collections.reverse(reversed);
+        this.retirement.retire(plugin, reversed.stream().filter(this::isLive).toList());
+    }
+
+    private boolean isLive(ManagedPlugin plugin) {
+        PluginState state = this.states.of(plugin);
+        return state == PluginState.ENABLED || state == PluginState.LOADED;
+    }
+}
