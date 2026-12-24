@@ -2,6 +2,7 @@ package dev.pulpd.pulp.impl.scheduler.queue;
 
 import dev.pulpd.pulp.impl.scheduler.task.PulpTask;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -9,6 +10,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,7 +24,7 @@ class TaskQueueTest {
     private Plugin other;
 
     @Mock
-    private Runnable job;
+    private Consumer<BukkitTask> job;
 
     private TaskQueue queue;
 

@@ -1,6 +1,7 @@
 package dev.pulpd.pulp.impl.scheduler.task;
 
 import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -18,7 +19,7 @@ class PulpTaskTest {
     private Plugin plugin;
 
     @Mock
-    private Runnable job;
+    private Consumer<BukkitTask> job;
 
     @Mock
     private Consumer<PulpTask> onCancel;
@@ -44,7 +45,7 @@ class PulpTaskTest {
 
         task.run();
 
-        verify(this.job).run();
+        verify(this.job).accept(task);
     }
 
     @Test

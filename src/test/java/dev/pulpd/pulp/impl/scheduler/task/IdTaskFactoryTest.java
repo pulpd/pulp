@@ -2,11 +2,14 @@ package dev.pulpd.pulp.impl.scheduler.task;
 
 import dev.pulpd.pulp.impl.scheduler.queue.TaskQueue;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.verify;
@@ -25,7 +28,7 @@ class IdTaskFactoryTest {
     private Plugin plugin;
 
     @Mock
-    private Runnable job;
+    private Consumer<BukkitTask> job;
 
     private IdTaskFactory factory;
 

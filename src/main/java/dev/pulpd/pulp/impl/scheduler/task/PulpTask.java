@@ -24,7 +24,7 @@ public final class PulpTask implements BukkitTask, Comparable<PulpTask> {
 
     private final int id;
     private final Plugin plugin;
-    private final Runnable job;
+    private final Consumer<? super BukkitTask> job;
     private final boolean sync;
     private final long period;
     private final Consumer<PulpTask> onCancel;
@@ -36,13 +36,13 @@ public final class PulpTask implements BukkitTask, Comparable<PulpTask> {
      *
      * @param id the id plugins know the task by
      * @param plugin the owning plugin
-     * @param job what to run
+     * @param job what to run, handed this task so it can cancel itself
      * @param sync true if it runs on the main thread
      * @param nextRun the tick of its first run
      * @param period ticks between runs, or {@link #NO_REPEATING}
      * @param onCancel told once when the task is cancelled so the queue can forget it
      */
-    public PulpTask(int id, Plugin plugin, Runnable job, boolean sync, long nextRun, long period,
+    public PulpTask(int id, Plugin plugin, Consumer<? super BukkitTask> job, boolean sync, long nextRun, long period,
                     Consumer<PulpTask> onCancel) {
         this.id = id;
         this.plugin = plugin;
@@ -79,10 +79,10 @@ public final class PulpTask implements BukkitTask, Comparable<PulpTask> {
     }
 
     /**
-     * Runs the job once.
+     * Runs the job once, handing it this task.
      */
     public void run() {
-        this.job.run();
+        this.job.accept(this);
     }
 
     /**

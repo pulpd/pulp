@@ -1,18 +1,21 @@
 package dev.pulpd.pulp.impl.scheduler.tick;
 
+import dev.pulpd.pulp.impl.scheduler.async.AsyncWorkers;
 import dev.pulpd.pulp.impl.scheduler.queue.TaskQueue;
+import dev.pulpd.pulp.impl.scheduler.run.TaskRunner;
 import dev.pulpd.pulp.impl.scheduler.task.PulpTask;
 import dev.pulpd.pulp.impl.scheduler.task.TaskFactory;
-import io.papermc.paper.plugin.configuration.PluginMeta;
 import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.slf4j.Logger;
+
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -28,16 +31,16 @@ class TickSchedulerTest {
     private TaskFactory tasks;
 
     @Mock
-    private Logger logger;
+    private TaskRunner runner;
+
+    @Mock
+    private AsyncWorkers workers;
 
     @Mock
     private Plugin plugin;
 
     @Mock
-    private PluginMeta meta;
-
-    @Mock
-    private Runnable job;
+    private Consumer<BukkitTask> job;
 
     @Mock
     private PulpTask task;
@@ -46,7 +49,7 @@ class TickSchedulerTest {
 
     @BeforeEach
     void setUp() {
-        this.scheduler = new TickScheduler(this.queue, this.tasks, this.logger);
+        this.scheduler = new TickScheduler(this.queue, this.tasks, this.runner, this.workers);
     }
 
     private void accepts(long nextRun, long period) {
@@ -64,7 +67,7 @@ class TickSchedulerTest {
     void scheduleQueuesAndReturnsTheTask() {
         accepts(3, PulpTask.NO_REPEATING);
 
-        PulpTask scheduled = this.scheduler.schedule(this.plugin, this.job, 3, PulpTask.NO_REPEATING);
+        PulpTask scheduled = this.scheduler.schedule(this.plugin, this.job, true, 3, PulpTask.NO_REPEATING);
 
         assertSame(this.task, scheduled);
         verify(this.queue).add(this.task);
@@ -76,7 +79,7 @@ class TickSchedulerTest {
         accepts(4, PulpTask.NO_REPEATING);
 
         this.scheduler.tick();
-        this.scheduler.schedule(this.plugin, this.job, 3, PulpTask.NO_REPEATING);
+        this.scheduler.schedule(this.plugin, this.job, true, 3, PulpTask.NO_REPEATING);
 
         verify(this.queue).add(this.task);
     }
@@ -85,7 +88,7 @@ class TickSchedulerTest {
     void negativeDelayCountsAsZero() {
         accepts(0, PulpTask.NO_REPEATING);
 
-        this.scheduler.schedule(this.plugin, this.job, -5, PulpTask.NO_REPEATING);
+        this.scheduler.schedule(this.plugin, this.job, true, -5, PulpTask.NO_REPEATING);
 
         verify(this.queue).add(this.task);
     }
@@ -94,7 +97,7 @@ class TickSchedulerTest {
     void zeroPeriodCountsAsOne() {
         accepts(0, 1);
 
-        this.scheduler.schedule(this.plugin, this.job, 0, 0);
+        this.scheduler.schedule(this.plugin, this.job, true, 0, 0);
 
         verify(this.queue).add(this.task);
     }
@@ -103,7 +106,7 @@ class TickSchedulerTest {
     void periodBelowMinusOneMeansOnce() {
         accepts(0, PulpTask.NO_REPEATING);
 
-        this.scheduler.schedule(this.plugin, this.job, 0, -9);
+        this.scheduler.schedule(this.plugin, this.job, true, 0, -9);
 
         verify(this.queue).add(this.task);
     }
@@ -113,7 +116,7 @@ class TickSchedulerTest {
         when(this.plugin.isEnabled()).thenReturn(false);
 
         assertThrows(IllegalPluginAccessException.class,
-                () -> this.scheduler.schedule(this.plugin, this.job, 0, PulpTask.NO_REPEATING));
+                () -> this.scheduler.schedule(this.plugin, this.job, true, 0, PulpTask.NO_REPEATING));
 
         verifyNoInteractions(this.tasks, this.queue);
     }
@@ -121,19 +124,21 @@ class TickSchedulerTest {
     @Test
     void tickDrainsThenRunsDueTasksAndForgetsOneShots() {
         dueOnFirstTick(true);
+        when(this.task.isSync()).thenReturn(true);
         when(this.task.repeats()).thenReturn(false);
 
         this.scheduler.tick();
 
-        InOrder order = inOrder(this.queue, this.task);
+        InOrder order = inOrder(this.queue, this.runner);
         order.verify(this.queue).drain();
-        order.verify(this.task).run();
+        order.verify(this.runner).run(this.task);
         order.verify(this.queue).forget(this.task);
     }
 
     @Test
     void repeatingTaskIsAdvancedAndRescheduled() {
         dueOnFirstTick(true);
+        when(this.task.isSync()).thenReturn(true);
         when(this.task.repeats()).thenReturn(true);
         when(this.task.isCancelled()).thenReturn(false);
 
@@ -145,25 +150,33 @@ class TickSchedulerTest {
     }
 
     @Test
-    void throwingTaskIsLoggedAndStillRepeats() {
-        RuntimeException failure = new RuntimeException("boom");
+    void asynchronousTaskGoesToTheWorkersAndRepeats() {
         dueOnFirstTick(true);
-        when(this.task.getTaskId()).thenReturn(4);
-        when(this.plugin.getPluginMeta()).thenReturn(this.meta);
-        when(this.meta.getDisplayName()).thenReturn("Demo v1");
-        doThrow(failure).when(this.task).run();
+        when(this.task.isSync()).thenReturn(false);
         when(this.task.repeats()).thenReturn(true);
         when(this.task.isCancelled()).thenReturn(false);
 
         this.scheduler.tick();
 
-        verify(this.logger).error("Task #{} for {} generated an exception", 4, "Demo v1", failure);
+        verify(this.workers).execute(this.task);
+        verifyNoInteractions(this.runner);
         verify(this.queue).reschedule(this.task);
+    }
+
+    @Test
+    void asynchronousTaskIsAcceptedWhenScheduled() {
+        when(this.plugin.isEnabled()).thenReturn(true);
+        when(this.tasks.create(this.plugin, this.job, false, 0, PulpTask.NO_REPEATING)).thenReturn(this.task);
+
+        PulpTask scheduled = this.scheduler.schedule(this.plugin, this.job, false, 0, PulpTask.NO_REPEATING);
+
+        assertSame(this.task, scheduled);
     }
 
     @Test
     void cancelledRepeatingTaskIsForgotten() {
         dueOnFirstTick(true);
+        when(this.task.isSync()).thenReturn(true);
         when(this.task.repeats()).thenReturn(true);
         when(this.task.isCancelled()).thenReturn(true);
 
@@ -181,7 +194,7 @@ class TickSchedulerTest {
 
         this.scheduler.tick();
 
-        verify(this.task, never()).run();
+        verifyNoInteractions(this.runner, this.workers);
         verify(this.queue).forget(this.task);
     }
 
