@@ -16,6 +16,7 @@ import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
 import dev.pulpd.pulp.impl.plugin.scan.fixture.PluginCandidates;
 import org.bukkit.plugin.InvalidPluginException;
 import org.bukkit.plugin.PluginLoadOrder;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,10 +28,10 @@ import org.slf4j.Logger;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -85,7 +86,12 @@ class DefaultPluginLifecycleTest {
 
     @Test
     void loadsEveryPluginInTheSortedOrder() throws Exception {
-        loaded(this.core, this.shop);
+        when(this.discovery.discover()).thenReturn(
+                new SortResult(List.of(this.core.candidate(), this.shop.candidate()), List.of()));
+        when(this.factory.create(this.core.candidate())).thenReturn(this.core);
+        when(this.factory.create(this.shop.candidate())).thenReturn(this.shop);
+
+        this.lifecycle.loadAll();
 
         InOrder order = inOrder(this.factory);
         order.verify(this.factory).create(this.core.candidate());
@@ -213,16 +219,29 @@ class DefaultPluginLifecycleTest {
         loaded(this.core);
         when(this.transitions.enable(this.core)).thenReturn(true);
 
-        assertTrue(this.lifecycle.enable("CORE"));
+        boolean enabled = this.lifecycle.enable("CORE");
+
+        assertTrue(enabled);
     }
 
     @Test
-    void reportsFalseWhenEnablingAnUnknownPluginOrOneThatIsNotLoaded() throws Exception {
+    void reportsFalseWhenEnablingAnUnknownPlugin() throws Exception {
         loaded(this.core);
 
-        assertFalse(this.lifecycle.enable("Unknown"));
+        boolean enabled = this.lifecycle.enable("unknown");
+
+        assertFalse(enabled);
+        verifyNoInteractions(this.transitions);
+    }
+
+    @Test
+    void reportsFalseWhenEnablingAPluginThatIsNotLoaded() throws Exception {
+        loaded(this.core);
         when(this.states.of(this.core)).thenReturn(PluginState.ENABLED);
-        assertFalse(this.lifecycle.enable("Core"));
+
+        boolean enabled = this.lifecycle.enable("Core");
+
+        assertFalse(enabled);
         verifyNoInteractions(this.transitions);
     }
 
@@ -231,8 +250,9 @@ class DefaultPluginLifecycleTest {
         loaded(this.core);
         when(this.transitions.enable(this.core)).thenReturn(false);
 
-        assertFalse(this.lifecycle.enable("Core"));
+        boolean enabled = this.lifecycle.enable("Core");
 
+        assertFalse(enabled);
         verify(this.retirement).retire(this.core, List.of(this.core));
         verify(this.transitions).fail(this.core);
     }
@@ -243,20 +263,79 @@ class DefaultPluginLifecycleTest {
         when(this.states.of(this.core)).thenReturn(PluginState.ENABLED);
         when(this.states.of(this.shop)).thenReturn(PluginState.ENABLED);
 
-        assertTrue(this.lifecycle.disable("Core"));
+        boolean disabled = this.lifecycle.disable("Core");
 
+        assertTrue(disabled);
         InOrder order = inOrder(this.retirement, this.transitions);
         order.verify(this.retirement).retire(this.core, List.of(this.shop, this.core));
         order.verify(this.transitions).disable(this.core);
     }
 
     @Test
-    void reportsFalseWhenDisablingAnUnknownPluginOrOneThatIsAlreadyGone() throws Exception {
+    void reportsFalseWhenDisablingAnUnknownPlugin() throws Exception {
+        loaded(this.core);
+
+        boolean disabled = this.lifecycle.disable("Unknown");
+
+        assertFalse(disabled);
+        verifyNoInteractions(this.transitions);
+    }
+
+    @Test
+    void reportsFalseWhenDisablingAPluginThatIsAlreadyGone() throws Exception {
         loaded(this.core);
         when(this.states.of(this.core)).thenReturn(PluginState.FAILED);
 
-        assertFalse(this.lifecycle.disable("Unknown"));
-        assertFalse(this.lifecycle.disable("Core"));
+        boolean disabled = this.lifecycle.disable("Core");
+
+        assertFalse(disabled);
         verifyNoInteractions(this.transitions);
+    }
+
+    @Test
+    void listsTheLoadedPluginsInLoadOrderWithoutTheFailedOnes() throws Exception {
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        ManagedPlugin shop = ManagedPlugins.managed("Shop");
+        ManagedPlugin map = ManagedPlugins.managed("Map");
+        loaded(core, shop, map);
+        when(this.states.of(core)).thenReturn(PluginState.LOADED);
+        when(this.states.of(shop)).thenReturn(PluginState.FAILED);
+        when(this.states.of(map)).thenReturn(PluginState.DISABLED);
+
+        List<JavaPlugin> listed = this.lifecycle.plugins();
+
+        assertEquals(List.of(core.plugin(), map.plugin()), listed);
+    }
+
+    @Test
+    void findsALoadedPluginByNameIgnoringCase() throws Exception {
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        loaded(core);
+        when(this.states.of(core)).thenReturn(PluginState.LOADED);
+
+        Optional<JavaPlugin> found = this.lifecycle.plugin("CORE");
+
+        assertSame(core.plugin(), found.orElseThrow());
+    }
+
+    @Test
+    void findsNothingForAnUnknownPlugin() throws Exception {
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        loaded(core);
+
+        Optional<JavaPlugin> found = this.lifecycle.plugin("Nope");
+
+        assertTrue(found.isEmpty());
+    }
+
+    @Test
+    void findsNothingForAFailedPlugin() throws Exception {
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        loaded(core);
+        when(this.states.of(core)).thenReturn(PluginState.FAILED);
+
+        Optional<JavaPlugin> found = this.lifecycle.plugin("Core");
+
+        assertTrue(found.isEmpty());
     }
 }

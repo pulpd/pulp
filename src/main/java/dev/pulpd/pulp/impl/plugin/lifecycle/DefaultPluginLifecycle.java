@@ -14,6 +14,7 @@ import dev.pulpd.pulp.impl.plugin.lifecycle.transition.PluginTransitions;
 import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
 import org.bukkit.plugin.InvalidPluginException;
 import org.bukkit.plugin.PluginLoadOrder;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -26,7 +27,7 @@ import java.util.*;
  * <p>A plugin's class loader is only closed after its dependents have been retired so that no
  * plugin loses classes it still needs.
  *
- * @apiNote Not thread safe: use it from the server thread only.
+ * <p>Not thread safe: callers must use it from the server thread only.
  */
 public final class DefaultPluginLifecycle implements PluginLifecycle {
 
@@ -112,6 +113,21 @@ public final class DefaultPluginLifecycle implements PluginLifecycle {
         retireDependentsOf(plugin);
         this.transitions.disable(plugin);
         return true;
+    }
+
+    @Override
+    public List<JavaPlugin> plugins() {
+        return this.plugins.values().stream().filter(this::hasNotFailed).map(ManagedPlugin::plugin).toList();
+    }
+
+    @Override
+    public Optional<JavaPlugin> plugin(String name) {
+        return Optional.ofNullable(this.plugins.get(this.keys.of(name))).filter(this::hasNotFailed)
+                .map(ManagedPlugin::plugin);
+    }
+
+    private boolean hasNotFailed(ManagedPlugin plugin) {
+        return this.states.of(plugin) != PluginState.FAILED;
     }
 
     private void load(PluginCandidate candidate, List<PluginCandidate> all, Set<String> skipped) {

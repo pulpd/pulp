@@ -1,9 +1,14 @@
 package dev.pulpd.pulp.impl.plugin.lifecycle;
 
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.util.List;
+import java.util.Optional;
+
 /**
  * Loads, enables and disables the plugins on a server in dependency order.
  *
- * @apiNote Every method must be called from the server thread
+ * <p>Callers must call every method from the server thread
  */
 public interface PluginLifecycle {
 
@@ -46,4 +51,20 @@ public interface PluginLifecycle {
      *         enabled or loaded
      */
     boolean disable(String name);
+
+    /**
+     * Lists the plugins that loaded, in load order, whether they are enabled or disabled. A plugin
+     * that failed to load or enable is left out.
+     *
+     * @return a snapshot of the plugins
+     */
+    List<JavaPlugin> plugins();
+
+    /**
+     * Finds a plugin that loaded, ignoring case.
+     *
+     * @param name the plugin's name
+     * @return the plugin, or empty for an unknown plugin or one that failed to load or enable
+     */
+    Optional<JavaPlugin> plugin(String name);
 }
