@@ -37,6 +37,13 @@ class GlobalClassLookupTest {
     @Mock
     private OwnClassFinder second;
 
+    private GlobalClassLookup lookup;
+
+    @BeforeEach
+    void setUp() {
+        this.lookup = new GlobalClassLookup(this.registry, "self", this.searcher);
+    }
+
     private Map<String, OwnClassFinder> open() {
         Map<String, OwnClassFinder> open = new LinkedHashMap<>();
         open.put("first", this.first);
@@ -51,7 +58,9 @@ class GlobalClassLookupTest {
         when(this.searcher.search(List.of(this.first, this.second), "com.example.Api"))
                 .thenAnswer(_ -> String.class);
 
-        assertSame(String.class, new GlobalClassLookup(this.registry, "self", this.searcher).find("com.example.Api"));
+        Class<?> found = this.lookup.find("com.example.Api");
+
+        assertSame(String.class, found);
     }
 
     @Test
@@ -59,6 +68,8 @@ class GlobalClassLookupTest {
         when(this.registry.open()).thenReturn(Map.of("self", this.self));
         when(this.searcher.search(List.of(), "com.example.Api")).thenReturn(null);
 
-        assertNull(new GlobalClassLookup(this.registry, "self", this.searcher).find("com.example.Api"));
+        Class<?> found = this.lookup.find("com.example.Api");
+
+        assertNull(found);
     }
 }

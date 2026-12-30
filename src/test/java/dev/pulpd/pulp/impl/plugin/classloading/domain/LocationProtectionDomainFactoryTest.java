@@ -4,6 +4,7 @@ import java.net.URI;
 import java.security.ProtectionDomain;
 
 import dev.pulpd.pulp.impl.plugin.source.PluginArchive;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -19,7 +20,12 @@ class LocationProtectionDomainFactoryTest {
     @Mock
     private PluginArchive archive;
 
-    private final LocationProtectionDomainFactory factory = new LocationProtectionDomainFactory();
+    private LocationProtectionDomainFactory factory;
+
+    @BeforeEach
+    void setUp() {
+        this.factory = new LocationProtectionDomainFactory();
+    }
 
     @Test
     void pointsTheCodeSourceAtTheJar() {
@@ -34,6 +40,8 @@ class LocationProtectionDomainFactoryTest {
     void givesNoLocationToAJarOnAFileSystemWithoutAUrlHandler() {
         when(this.archive.locationUri()).thenReturn(URI.create("memory://host/shop.jar"));
 
-        assertNull(this.factory.create(this.archive).getCodeSource().getLocation());
+        ProtectionDomain domain = this.factory.create(this.archive);
+
+        assertNull(domain.getCodeSource().getLocation());
     }
 }

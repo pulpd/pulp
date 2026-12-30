@@ -4,6 +4,7 @@ import java.util.jar.Attributes;
 import java.util.jar.Manifest;
 
 import dev.pulpd.pulp.impl.plugin.source.PluginArchive;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -18,7 +19,12 @@ class ManifestPackageAttributesReaderTest {
     @Mock
     private PluginArchive archive;
 
-    private final ManifestPackageAttributesReader reader = new ManifestPackageAttributesReader();
+    private ManifestPackageAttributesReader reader;
+
+    @BeforeEach
+    void setUp() {
+        this.reader = new ManifestPackageAttributesReader();
+    }
 
     @Test
     void readsTheSpecificationAndImplementationDetails() throws Exception {
@@ -33,20 +39,26 @@ class ManifestPackageAttributesReaderTest {
         main.put(Attributes.Name.IMPLEMENTATION_VENDOR, "id");
         when(this.archive.manifest()).thenReturn(manifest);
 
-        assertEquals(new PackageAttributes("st", "sv", "sd", "it", "iv", "id"), this.reader.read(this.archive));
+        PackageAttributes attributes = this.reader.read(this.archive);
+
+        assertEquals(new PackageAttributes("st", "sv", "sd", "it", "iv", "id"), attributes);
     }
 
     @Test
     void readsMissingKeysAsNull() throws Exception {
         when(this.archive.manifest()).thenReturn(new Manifest());
 
-        assertEquals(new PackageAttributes(null, null, null, null, null, null), this.reader.read(this.archive));
+        PackageAttributes attributes = this.reader.read(this.archive);
+
+        assertEquals(new PackageAttributes(null, null, null, null, null, null), attributes);
     }
 
     @Test
     void readsAnArchiveWithoutAManifestAsAllNull() throws Exception {
         when(this.archive.manifest()).thenReturn(null);
 
-        assertEquals(new PackageAttributes(null, null, null, null, null, null), this.reader.read(this.archive));
+        PackageAttributes attributes = this.reader.read(this.archive);
+
+        assertEquals(new PackageAttributes(null, null, null, null, null, null), attributes);
     }
 }

@@ -33,7 +33,9 @@ class Slf4jBackedLoggerTest {
 
     @Test
     void keepsItsName() {
-        assertEquals("Shop", this.logger.getName());
+        String name = this.logger.getName();
+
+        assertEquals("Shop", name);
     }
 
     @Test
@@ -43,7 +45,6 @@ class Slf4jBackedLoggerTest {
         this.logger.log(Level.SEVERE, "bad");
 
         verify(this.target).error("bad", (Throwable) null);
-
     }
 
     @Test
@@ -57,13 +58,20 @@ class Slf4jBackedLoggerTest {
     }
 
     @Test
-    void sendsInfoAndConfigToInfo() {
+    void sendsInfoToInfo() {
         when(this.target.isInfoEnabled()).thenReturn(true);
 
         this.logger.info("hello");
-        this.logger.config("setting");
 
         verify(this.target).info("hello", (Throwable) null);
+    }
+
+    @Test
+    void sendsConfigToInfo() {
+        when(this.target.isInfoEnabled()).thenReturn(true);
+
+        this.logger.config("setting");
+
         verify(this.target).info("setting", (Throwable) null);
     }
 
@@ -77,13 +85,20 @@ class Slf4jBackedLoggerTest {
     }
 
     @Test
-    void sendsFinerAndFinestToTrace() {
+    void sendsFinerToTrace() {
         when(this.target.isTraceEnabled()).thenReturn(true);
 
         this.logger.finer("more");
-        this.logger.finest("most");
 
         verify(this.target).trace("more", (Throwable) null);
+    }
+
+    @Test
+    void sendsFinestToTrace() {
+        when(this.target.isTraceEnabled()).thenReturn(true);
+
+        this.logger.finest("most");
+
         verify(this.target).trace("most", (Throwable) null);
     }
 
@@ -108,16 +123,27 @@ class Slf4jBackedLoggerTest {
 
     @Test
     void neverLogsAtLevelOff() {
-        assertFalse(this.logger.isLoggable(Level.OFF));
+        boolean loggable = this.logger.isLoggable(Level.OFF);
+
+        assertFalse(loggable);
         verifyNoInteractions(this.target);
     }
 
     @Test
     void asksTheTargetWhetherALevelIsLoggable() {
         when(this.target.isDebugEnabled()).thenReturn(true);
+
+        boolean loggable = this.logger.isLoggable(Level.FINE);
+
+        assertTrue(loggable);
+    }
+
+    @Test
+    void isNotLoggableWhenTheTargetDoesNotWantTheLevel() {
         when(this.target.isTraceEnabled()).thenReturn(false);
 
-        assertTrue(this.logger.isLoggable(Level.FINE));
-        assertFalse(this.logger.isLoggable(Level.FINEST));
+        boolean loggable = this.logger.isLoggable(Level.FINEST);
+
+        assertFalse(loggable);
     }
 }
