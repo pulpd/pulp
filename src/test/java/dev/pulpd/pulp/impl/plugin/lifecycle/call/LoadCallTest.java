@@ -24,22 +24,25 @@ class LoadCallTest {
     @Mock
     private PluginMeta meta;
 
+    private LoadCall call;
+
     @BeforeEach
     void setUp() {
+        this.call = new LoadCall(this.logger);
         when(this.plugin.getPluginMeta()).thenReturn(this.meta);
         when(this.meta.getDisplayName()).thenReturn("Shop v1.0");
     }
 
     @Test
     void logsTheStepWithThePluginsNameAndVersion() {
-        new LoadCall(this.logger).run(this.plugin);
+        this.call.run(this.plugin);
 
         verify(this.logger).info("Loading {}", "Shop v1.0");
     }
 
     @Test
     void runsTheStepOnThePlugin() {
-        new LoadCall(this.logger).run(this.plugin);
+        this.call.run(this.plugin);
 
         verify(this.plugin).onLoad();
     }

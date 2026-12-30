@@ -24,22 +24,25 @@ class DisableCallTest {
     @Mock
     private PluginMeta meta;
 
+    private DisableCall call;
+
     @BeforeEach
     void setUp() {
+        this.call = new DisableCall(this.logger);
         when(this.plugin.getPluginMeta()).thenReturn(this.meta);
         when(this.meta.getDisplayName()).thenReturn("Shop v1.0");
     }
 
     @Test
     void logsTheStepWithThePluginsNameAndVersion() {
-        new DisableCall(this.logger).run(this.plugin);
+        this.call.run(this.plugin);
 
         verify(this.logger).info("Disabling {}", "Shop v1.0");
     }
 
     @Test
     void runsTheStepOnThePlugin() {
-        new DisableCall(this.logger).run(this.plugin);
+        this.call.run(this.plugin);
 
         verify(this.plugin).setEnabled(false);
     }

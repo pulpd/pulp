@@ -5,6 +5,7 @@ import dev.pulpd.pulp.impl.plugin.lifecycle.instance.fixture.NoDefaultConstructi
 import dev.pulpd.pulp.impl.plugin.lifecycle.instance.fixture.PlainConstructible;
 import dev.pulpd.pulp.impl.plugin.lifecycle.instance.fixture.ThrowingConstructible;
 import org.bukkit.plugin.InvalidPluginException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -12,11 +13,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ReflectivePluginConstructorTest {
 
-    private final ReflectivePluginConstructor constructor = new ReflectivePluginConstructor();
+    private ReflectivePluginConstructor constructor;
+
+    @BeforeEach
+    void setUp() {
+        this.constructor = new ReflectivePluginConstructor();
+    }
 
     @Test
     void constructsAClassThroughItsNoArgumentConstructor() throws Exception {
-        assertInstanceOf(PlainConstructible.class, this.constructor.construct(PlainConstructible.class));
+        PlainConstructible constructed = this.constructor.construct(PlainConstructible.class);
+
+        assertInstanceOf(PlainConstructible.class, constructed);
     }
 
     @Test

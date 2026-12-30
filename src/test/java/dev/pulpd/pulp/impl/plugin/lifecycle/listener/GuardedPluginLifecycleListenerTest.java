@@ -34,13 +34,23 @@ class GuardedPluginLifecycleListenerTest {
     }
 
     @Test
-    void passesEveryNotificationToTheDelegate() {
+    void passesTheEnabledNotificationToTheDelegate() {
         this.listener.enabled(this.plugin);
-        this.listener.disabling(this.plugin);
-        this.listener.disabled(this.plugin);
 
         verify(this.delegate).enabled(this.plugin);
+    }
+
+    @Test
+    void passesTheDisablingNotificationToTheDelegate() {
+        this.listener.disabling(this.plugin);
+
         verify(this.delegate).disabling(this.plugin);
+    }
+
+    @Test
+    void passesTheDisabledNotificationToTheDelegate() {
+        this.listener.disabled(this.plugin);
+
         verify(this.delegate).disabled(this.plugin);
     }
 

@@ -24,22 +24,25 @@ class EnableCallTest {
     @Mock
     private PluginMeta meta;
 
+    private EnableCall call;
+
     @BeforeEach
     void setUp() {
+        this.call = new EnableCall(this.logger);
         when(this.plugin.getPluginMeta()).thenReturn(this.meta);
         when(this.meta.getDisplayName()).thenReturn("Shop v1.0");
     }
 
     @Test
     void logsTheStepWithThePluginsNameAndVersion() {
-        new EnableCall(this.logger).run(this.plugin);
+        this.call.run(this.plugin);
 
         verify(this.logger).info("Enabling {}", "Shop v1.0");
     }
 
     @Test
     void runsTheStepOnThePlugin() {
-        new EnableCall(this.logger).run(this.plugin);
+        this.call.run(this.plugin);
 
         verify(this.plugin).setEnabled(true);
     }
