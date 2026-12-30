@@ -17,14 +17,13 @@ import dev.pulpd.pulp.impl.plugin.library.loader.LibraryClassesFactory;
 import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
 import dev.pulpd.pulp.impl.plugin.scan.fixture.PluginCandidates;
 import dev.pulpd.pulp.loader.api.classloading.spi.ClassTransformer;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -70,36 +69,42 @@ class DefaultPluginClassLoaderFactoryTest {
     @Mock
     private PluginClassLoader loader;
 
-    private final PluginCandidate candidate = PluginCandidates.candidate("Shop");
+    private PluginCandidate candidate;
+
+    private ClassLoaderSettings settings;
+
+    private DefaultPluginClassLoaderFactory factory;
+
+    @BeforeEach
+    void setUp() {
+        this.candidate = PluginCandidates.candidate();
+        this.settings = new ClassLoaderSettings(null, this.parentClasses, this.transformer,
+                this.resources, this.packages, this.initializer);
+        this.factory = new DefaultPluginClassLoaderFactory(this.settings, this.lookups,
+                this.libraryFactory, this.domains, this.constructor);
+    }
 
     @Test
     void constructsTheLoaderWithTheSettingsLookupLibrariesAndDomainOfThePlugin() {
-        ClassLoaderSettings settings = new ClassLoaderSettings(null, this.parentClasses, this.transformer,
-                this.resources, this.packages, this.initializer);
         when(this.lookups.create(this.candidate.descriptor())).thenReturn(this.lookup);
         when(this.libraryFactory.create(this.candidate.descriptor().meta())).thenReturn(this.libraries);
         when(this.domains.create(this.candidate.archive())).thenReturn(this.domain);
-        when(this.constructor.create(this.candidate, settings, this.lookup, this.libraries, this.domain))
+        when(this.constructor.create(this.candidate, this.settings, this.lookup, this.libraries, this.domain))
                 .thenReturn(this.loader);
 
-        DefaultPluginClassLoaderFactory factory = new DefaultPluginClassLoaderFactory(settings, this.lookups,
-                this.libraryFactory, this.domains, this.constructor);
+        PluginClassLoader created = this.factory.create(this.candidate);
 
-        assertSame(this.loader, factory.create(this.candidate));
+        assertSame(this.loader, created);
     }
 
     @Test
     void closesTheLibrariesWhenTheLoaderCannotBeConstructed() throws Exception {
-        ClassLoaderSettings settings = new ClassLoaderSettings(null, this.parentClasses, this.transformer,
-                this.resources, this.packages, this.initializer);
         IllegalStateException failure = new IllegalStateException("no lookup");
         when(this.libraryFactory.create(this.candidate.descriptor().meta())).thenReturn(this.libraries);
         when(this.lookups.create(this.candidate.descriptor())).thenThrow(failure);
         doThrow(new IOException("locked")).when(this.libraries).close();
-        DefaultPluginClassLoaderFactory factory = new DefaultPluginClassLoaderFactory(settings, this.lookups,
-                this.libraryFactory, this.domains, this.constructor);
 
-        IllegalStateException thrown = assertThrows(IllegalStateException.class, () -> factory.create(this.candidate));
+        IllegalStateException thrown = assertThrows(IllegalStateException.class, () -> this.factory.create(this.candidate));
 
         assertSame(failure, thrown);
         assertEquals("locked", thrown.getSuppressed()[0].getMessage());
@@ -108,31 +113,25 @@ class DefaultPluginClassLoaderFactoryTest {
 
     @Test
     void closesTheLibrariesWhenAnErrorIsThrown() throws Exception {
-        ClassLoaderSettings settings = new ClassLoaderSettings(null, this.parentClasses, this.transformer,
-                this.resources, this.packages, this.initializer);
         StackOverflowError failure = new StackOverflowError();
         when(this.libraryFactory.create(this.candidate.descriptor().meta())).thenReturn(this.libraries);
         when(this.lookups.create(this.candidate.descriptor())).thenThrow(failure);
-        DefaultPluginClassLoaderFactory factory = new DefaultPluginClassLoaderFactory(settings, this.lookups,
-                this.libraryFactory, this.domains, this.constructor);
 
-        assertSame(failure, assertThrows(StackOverflowError.class, () -> factory.create(this.candidate)));
+        StackOverflowError thrown = assertThrows(StackOverflowError.class, () -> this.factory.create(this.candidate));
+
+        assertSame(failure, thrown);
         verify(this.libraries).close();
     }
 
     @Test
     void keepsTheOriginalFailureWhenClosingTheLibrariesThrowsAnUncheckedException() throws Exception {
-        ClassLoaderSettings settings = new ClassLoaderSettings(null, this.parentClasses, this.transformer,
-                this.resources, this.packages, this.initializer);
         IllegalStateException failure = new IllegalStateException("no lookup");
         IllegalArgumentException closeFailure = new IllegalArgumentException("bad close");
         when(this.libraryFactory.create(this.candidate.descriptor().meta())).thenReturn(this.libraries);
         when(this.lookups.create(this.candidate.descriptor())).thenThrow(failure);
         doThrow(closeFailure).when(this.libraries).close();
-        DefaultPluginClassLoaderFactory factory = new DefaultPluginClassLoaderFactory(settings, this.lookups,
-                this.libraryFactory, this.domains, this.constructor);
 
-        IllegalStateException thrown = assertThrows(IllegalStateException.class, () -> factory.create(this.candidate));
+        IllegalStateException thrown = assertThrows(IllegalStateException.class, () -> this.factory.create(this.candidate));
 
         assertSame(failure, thrown);
         assertSame(closeFailure, thrown.getSuppressed()[0]);

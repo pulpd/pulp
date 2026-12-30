@@ -17,6 +17,8 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.io.IOException;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -41,23 +43,33 @@ class LoadingManagedPluginFactoryTest {
     @Mock
     private JavaPlugin plugin;
 
-    private final PluginCandidate candidate = PluginCandidates.candidate("Shop");
+    private PluginCandidate candidate;
 
     private LoadingManagedPluginFactory factory;
 
     @BeforeEach
     void setUp() {
+        this.candidate = PluginCandidates.candidate();
         this.factory = new LoadingManagedPluginFactory(this.loaders, this.instantiator, this.loadCall, this.release);
     }
 
     @Test
-    void buildsThePluginAndRunsItsLoadStepInThatOrder() throws Exception {
+    void returnsTheBuiltPluginWithItsCandidateAndLoader() throws Exception {
         when(this.loaders.create(this.candidate)).thenReturn(this.loader);
         when(this.instantiator.instantiate(this.loader)).thenReturn(this.plugin);
 
         ManagedPlugin managed = this.factory.create(this.candidate);
 
         assertEquals(new ManagedPlugin(this.candidate, this.loader, this.plugin), managed);
+    }
+
+    @Test
+    void runsTheLoadStepAfterBuildingThePlugin() throws Exception {
+        when(this.loaders.create(this.candidate)).thenReturn(this.loader);
+        when(this.instantiator.instantiate(this.loader)).thenReturn(this.plugin);
+
+        this.factory.create(this.candidate);
+
         InOrder order = inOrder(this.instantiator, this.loadCall);
         order.verify(this.instantiator).instantiate(this.loader);
         order.verify(this.loadCall).run(this.plugin);
@@ -69,7 +81,10 @@ class LoadingManagedPluginFactoryTest {
         when(this.loaders.create(this.candidate)).thenReturn(this.loader);
         when(this.instantiator.instantiate(this.loader)).thenThrow(failure);
 
-        assertSame(failure, assertThrows(InvalidPluginException.class, () -> this.factory.create(this.candidate)));
+        InvalidPluginException thrown = assertThrows(InvalidPluginException.class,
+                () -> this.factory.create(this.candidate));
+
+        assertSame(failure, thrown);
         verify(this.release).release(this.loader);
     }
 
@@ -80,7 +95,10 @@ class LoadingManagedPluginFactoryTest {
         when(this.instantiator.instantiate(this.loader)).thenReturn(this.plugin);
         doThrow(failure).when(this.loadCall).run(this.plugin);
 
-        assertSame(failure, assertThrows(IllegalStateException.class, () -> this.factory.create(this.candidate)));
+        IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                () -> this.factory.create(this.candidate));
+
+        assertSame(failure, thrown);
         verify(this.release).release(this.loader);
     }
 
@@ -89,7 +107,10 @@ class LoadingManagedPluginFactoryTest {
         IllegalStateException failure = new IllegalStateException("download failed");
         when(this.loaders.create(this.candidate)).thenThrow(failure);
 
-        assertSame(failure, assertThrows(IllegalStateException.class, () -> this.factory.create(this.candidate)));
+        IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                () -> this.factory.create(this.candidate));
+
+        assertSame(failure, thrown);
         verifyNoInteractions(this.release, this.instantiator, this.loadCall);
     }
 }

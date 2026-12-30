@@ -50,9 +50,17 @@ class DeclaredDependencyGraphFactoryTest {
         when(this.assembler.assemble(any(), any(), any())).thenReturn(this.graph);
     }
 
-    private void create(PluginCandidate... candidates) {
-        assertSame(this.graph, this.factory.create(List.of(candidates)));
+    private void captureAssembled() {
         verify(this.assembler).assemble(this.nodes.capture(), this.loadsAfter.capture(), this.requires.capture());
+    }
+
+    @Test
+    void returnsTheAssembledGraph() {
+        PluginCandidate a = candidate("A");
+
+        DependencyGraph created = this.factory.create(List.of(a));
+
+        assertSame(this.graph, created);
     }
 
     @Test
@@ -60,41 +68,67 @@ class DeclaredDependencyGraphFactoryTest {
         PluginCandidate b = candidate("B");
         PluginCandidate a = candidate("A");
 
-        create(b, a);
+        this.factory.create(List.of(b, a));
 
+        captureAssembled();
         assertEquals(List.of("b", "a"), List.copyOf(this.nodes.getValue().keySet()));
         assertSame(a, this.nodes.getValue().get("a"));
     }
 
     @Test
     void makesARequiredEarlierDependencyBothWaitAndRequire() {
-        create(candidate("A", dependency("B", true, DependencyPosition.BEFORE)), candidate("B"));
+        PluginCandidate a = candidate("A", dependency("B", true, DependencyPosition.BEFORE));
+        PluginCandidate b = candidate("B");
 
+        this.factory.create(List.of(a, b));
+
+        captureAssembled();
         assertEquals(Set.of("b"), this.loadsAfter.getValue().get("a"));
         assertEquals(Set.of("b"), this.requires.getValue().get("a"));
     }
 
     @Test
     void makesTheOtherPluginWaitForALaterDependency() {
-        create(candidate("A", dependency("B", false, DependencyPosition.AFTER)), candidate("B"));
+        PluginCandidate a = candidate("A", dependency("B", false, DependencyPosition.AFTER));
+        PluginCandidate b = candidate("B");
 
+        this.factory.create(List.of(a, b));
+
+        captureAssembled();
         assertEquals(Set.of(), this.loadsAfter.getValue().get("a"));
         assertEquals(Set.of("a"), this.loadsAfter.getValue().get("b"));
     }
 
     @Test
     void addsNoEdgeForAnUnspecifiedPosition() {
-        create(candidate("A", dependency("B", true, DependencyPosition.UNSPECIFIED)), candidate("B"));
+        PluginCandidate a = candidate("A", dependency("B", true, DependencyPosition.UNSPECIFIED));
+        PluginCandidate b = candidate("B");
 
+        this.factory.create(List.of(a, b));
+
+        captureAssembled();
         assertEquals(Set.of(), this.loadsAfter.getValue().get("a"));
         assertEquals(Set.of(), this.requires.getValue().get("a"));
     }
 
     @Test
-    void ignoresAbsentPluginsAndSelfDependencies() {
-        create(candidate("A", dependency("Gone", true, DependencyPosition.BEFORE),
-                dependency("a", true, DependencyPosition.BEFORE)));
+    void ignoresAbsentPlugins() {
+        PluginCandidate a = candidate("A", dependency("Gone", true, DependencyPosition.BEFORE));
 
+        this.factory.create(List.of(a));
+
+        captureAssembled();
+        assertEquals(Set.of(), this.loadsAfter.getValue().get("a"));
+        assertEquals(Set.of(), this.requires.getValue().get("a"));
+    }
+
+    @Test
+    void ignoresSelfDependencies() {
+        PluginCandidate a = candidate("A", dependency("a", true, DependencyPosition.BEFORE));
+
+        this.factory.create(List.of(a));
+
+        captureAssembled();
         assertEquals(Set.of(), this.loadsAfter.getValue().get("a"));
         assertEquals(Set.of(), this.requires.getValue().get("a"));
     }

@@ -22,7 +22,7 @@ class MissingDependencyCheckTest {
 
     @BeforeEach
     void setUp() {
-        check = new MissingDependencyCheck(NameKeys.lowerCase());
+        this.check = new MissingDependencyCheck(NameKeys.lowerCase());
     }
 
     @Test
@@ -30,21 +30,27 @@ class MissingDependencyCheckTest {
         PluginCandidate a = candidate("A", dependency("b", true, DependencyPosition.BEFORE));
         PluginCandidate b = candidate("B");
 
-        assertEquals(List.of(), this.check.find(List.of(a, b)));
+        List<LoadFailure> failures = this.check.find(List.of(a, b));
+
+        assertEquals(List.of(), failures);
     }
 
     @Test
     void ignoresAMissingOptionalDependency() {
         PluginCandidate a = candidate("A", dependency("Gone", false, DependencyPosition.BEFORE));
 
-        assertEquals(List.of(), this.check.find(List.of(a)));
+        List<LoadFailure> failures = this.check.find(List.of(a));
+
+        assertEquals(List.of(), failures);
     }
 
     @Test
     void failsAPluginWhoseRequiredDependencyIsMissing() {
         PluginCandidate a = candidate("A", dependency("Gone", true, DependencyPosition.BEFORE));
 
-        assertEquals(List.of(new LoadFailure("A", "missing required dependency Gone")), this.check.find(List.of(a)));
+        List<LoadFailure> failures = this.check.find(List.of(a));
+
+        assertEquals(List.of(new LoadFailure("A", "missing required dependency Gone")), failures);
     }
 
     @Test
@@ -52,7 +58,9 @@ class MissingDependencyCheckTest {
         PluginCandidate b = candidate("B", dependency("A", true, DependencyPosition.BEFORE));
         PluginCandidate a = candidate("A", dependency("Gone", true, DependencyPosition.BEFORE));
 
+        List<LoadFailure> failures = this.check.find(List.of(b, a));
+
         assertEquals(List.of(new LoadFailure("A", "missing required dependency Gone"),
-                new LoadFailure("B", "missing required dependency A")), this.check.find(List.of(b, a)));
+                new LoadFailure("B", "missing required dependency A")), failures);
     }
 }

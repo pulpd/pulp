@@ -29,12 +29,13 @@ class DescriptorReaderTest {
     @Mock
     private PluginArchive archive;
 
-    private final Descriptor descriptor = Descriptors.descriptor("Shop");
+    private Descriptor descriptor;
 
     private DescriptorReader reader;
 
     @BeforeEach
     void setUp() {
+        this.descriptor = Descriptors.descriptor();
         this.reader = new DescriptorReader(List.of(this.paper, this.legacy));
     }
 
@@ -44,7 +45,9 @@ class DescriptorReaderTest {
         when(this.archive.read("paper-plugin.yml")).thenReturn(CONTENT);
         when(this.paper.parse(CONTENT)).thenReturn(this.descriptor);
 
-        assertEquals(Optional.of(this.descriptor), this.reader.read(this.archive));
+        Optional<Descriptor> read = this.reader.read(this.archive);
+
+        assertEquals(Optional.of(this.descriptor), read);
         verifyNoInteractions(this.legacy);
     }
 
@@ -56,14 +59,20 @@ class DescriptorReaderTest {
         when(this.archive.read("plugin.yml")).thenReturn(CONTENT);
         when(this.legacy.parse(CONTENT)).thenReturn(this.descriptor);
 
-        assertEquals(Optional.of(this.descriptor), this.reader.read(this.archive));
+        Optional<Descriptor> read = this.reader.read(this.archive);
+
+        assertEquals(Optional.of(this.descriptor), read);
     }
 
     @Test
     void isEmptyWhenNoFormatsFileExists() throws Exception {
         when(this.paper.entryName()).thenReturn("paper-plugin.yml");
         when(this.legacy.entryName()).thenReturn("plugin.yml");
+        when(this.archive.read("paper-plugin.yml")).thenReturn(null);
+        when(this.archive.read("plugin.yml")).thenReturn(null);
 
-        assertEquals(Optional.empty() , this.reader.read(this.archive));
+        Optional<Descriptor> read = this.reader.read(this.archive);
+
+        assertEquals(Optional.empty(), read);
     }
 }

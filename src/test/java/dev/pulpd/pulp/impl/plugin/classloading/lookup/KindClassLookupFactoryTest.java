@@ -1,11 +1,7 @@
 package dev.pulpd.pulp.impl.plugin.classloading.lookup;
 
-import java.util.List;
 import java.util.Map;
 
-import dev.pulpd.pulp.impl.plugin.classloading.visibility.LoaderRegistry;
-import dev.pulpd.pulp.impl.plugin.dependency.Dependency;
-import dev.pulpd.pulp.impl.plugin.dependency.DependencyPosition;
 import dev.pulpd.pulp.impl.plugin.descriptor.Descriptor;
 import dev.pulpd.pulp.impl.plugin.descriptor.DescriptorKind;
 import dev.pulpd.pulp.impl.plugin.descriptor.fixture.Descriptors;
@@ -31,7 +27,12 @@ class KindClassLookupFactoryTest {
     @Mock
     private ClassLookup lookup;
 
-    private final Descriptor descriptor = Descriptors.descriptor("Shop");
+    private Descriptor descriptor;
+
+    @BeforeEach
+    void setUp() {
+        this.descriptor = Descriptors.descriptor();
+    }
 
     @Test
     void delegatesToTheFactoryForTheDescriptorKind() {
@@ -39,7 +40,9 @@ class KindClassLookupFactoryTest {
         KindClassLookupFactory factory = new KindClassLookupFactory(
                 Map.of(DescriptorKind.LEGACY, this.legacy, DescriptorKind.PAPER, this.paper));
 
-        assertSame(this.lookup, factory.create(this.descriptor));
+        ClassLookup created = factory.create(this.descriptor);
+
+        assertSame(this.lookup, created);
     }
 
     @Test

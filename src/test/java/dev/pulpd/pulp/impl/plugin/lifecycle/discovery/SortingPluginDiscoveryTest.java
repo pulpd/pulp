@@ -37,12 +37,14 @@ class SortingPluginDiscoveryTest {
 
     @Test
     void sortsWhatTheScannerFinds() throws Exception {
-        List<PluginCandidate> found = List.of(PluginCandidates.candidate("Shop"));
+        List<PluginCandidate> found = List.of(PluginCandidates.candidate());
         SortResult sorted = new SortResult(found, List.of());
         when(this.scanner.scan()).thenReturn(found);
         when(this.sorter.sort(found)).thenReturn(sorted);
 
-        assertSame(sorted, this.discovery.discover());
+        SortResult discovered = this.discovery.discover();
+
+        assertSame(sorted, discovered);
     }
 
     @Test
@@ -50,7 +52,9 @@ class SortingPluginDiscoveryTest {
         IOException failure = new IOException("unreadable");
         when(this.scanner.scan()).thenThrow(failure);
 
-        assertSame(failure, assertThrows(IOException.class, () -> this.discovery.discover()));
+        IOException thrown = assertThrows(IOException.class, () -> this.discovery.discover());
+
+        assertSame(failure, thrown);
         verifyNoInteractions(this.sorter);
     }
 }

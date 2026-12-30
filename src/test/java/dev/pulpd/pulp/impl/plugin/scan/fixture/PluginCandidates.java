@@ -6,14 +6,24 @@ import dev.pulpd.pulp.impl.plugin.descriptor.fixture.Descriptors;
 import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
 import dev.pulpd.pulp.impl.plugin.source.PluginArchive;
 
-import static dev.pulpd.pulp.fixture.Mocks.lenient;
+import static org.mockito.Mockito.mock;
 
 /**
- * Builds plugin candidates
+ * Builds plugin candidates.
  */
 public final class PluginCandidates {
 
     private PluginCandidates() {}
+
+    /**
+     * Creates a candidate with dependencies and no stubbed name.
+     *
+     * @param dependencies its dependencies
+     * @return the mocked candidate
+     */
+    public static PluginCandidate candidate(Dependency... dependencies) {
+        return new PluginCandidate(mock(PluginArchive.class), Descriptors.descriptor(dependencies));
+    }
 
     /**
      * Creates a candidate with a name and dependencies.
@@ -23,6 +33,6 @@ public final class PluginCandidates {
      * @return the mocked candidate
      */
     public static PluginCandidate candidate(String name, Dependency... dependencies) {
-        return new PluginCandidate(lenient(PluginArchive.class), Descriptors.descriptor(name, dependencies));
+        return new PluginCandidate(mock(PluginArchive.class), Descriptors.descriptor(name, dependencies));
     }
 }

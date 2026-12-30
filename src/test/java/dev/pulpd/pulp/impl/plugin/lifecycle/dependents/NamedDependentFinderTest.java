@@ -3,7 +3,10 @@ package dev.pulpd.pulp.impl.plugin.lifecycle.dependents;
 import dev.pulpd.pulp.impl.plugin.dependency.DependencyPosition;
 import dev.pulpd.pulp.impl.plugin.key.fixture.NameKeys;
 import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Set;
@@ -12,74 +15,108 @@ import static dev.pulpd.pulp.impl.plugin.dependency.fixture.Dependencies.depende
 import static dev.pulpd.pulp.impl.plugin.scan.fixture.PluginCandidates.candidate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+@ExtendWith(MockitoExtension.class)
 class NamedDependentFinderTest {
 
-    private final NamedDependentFinder finder = new NamedDependentFinder(NameKeys.lowerCase());
+    private NamedDependentFinder finder;
 
-    private final PluginCandidate core = candidate("Core");
-    private final PluginCandidate shop = candidate("Shop", dependency("core", true, DependencyPosition.BEFORE));
-    private final PluginCandidate bank = candidate("Bank", dependency("Shop", true, DependencyPosition.BEFORE));
-    private final PluginCandidate map = candidate("Map", dependency("Core", false, DependencyPosition.BEFORE));
-    private final PluginCandidate pins = candidate("Pins", dependency("Map", true, DependencyPosition.BEFORE));
-    private final PluginCandidate other = candidate("Other");
+    @BeforeEach
+    void setUp() {
+        this.finder = new NamedDependentFinder(NameKeys.lowerCase());
+    }
 
     @Test
     void findsPluginsThatRequireTheGoneOneDirectlyAndThroughOthers() {
-        List<PluginCandidate> loaded = List.of(this.core, this.shop, this.bank, this.other);
+        PluginCandidate core = candidate("Core");
+        PluginCandidate shop = candidate("Shop", dependency("core", true, DependencyPosition.BEFORE));
+        PluginCandidate bank = candidate("Bank", dependency("Shop", true, DependencyPosition.BEFORE));
+        PluginCandidate other = candidate("Other");
+        List<PluginCandidate> loaded = List.of(core, shop, bank, other);
 
-        assertEquals(Set.of("Shop", "Bank"), this.finder.find(this.core, loaded, List.of()));
+        Set<String> found = this.finder.find(core, loaded, List.of());
+
+        assertEquals(Set.of("Shop", "Bank"), found);
     }
 
     @Test
     void ignoresPluginsThatOnlyListTheGoneOneAsOptionalWhenTheyAreNotEnabled() {
-        List<PluginCandidate> loaded = List.of(this.core, this.map, this.pins);
+        PluginCandidate core = candidate("Core");
+        PluginCandidate map = candidate("Map", dependency("Core", false, DependencyPosition.BEFORE));
+        PluginCandidate pins = candidate("Pins", dependency("Map", true, DependencyPosition.BEFORE));
+        List<PluginCandidate> loaded = List.of(core, map, pins);
 
-        assertEquals(Set.of(), this.finder.find(this.core, loaded, List.of()));
+        Set<String> found = this.finder.find(core, loaded, List.of());
+
+        assertEquals(Set.of(), found);
     }
 
     @Test
     void includesEnabledPluginsThatListTheGoneOneAsOptionalAndThoseThatRequireThem() {
-        List<PluginCandidate> loaded = List.of(this.core, this.map, this.pins, this.other);
+        PluginCandidate core = candidate("Core");
+        PluginCandidate map = candidate("Map", dependency("Core", false, DependencyPosition.BEFORE));
+        PluginCandidate pins = candidate("Pins", dependency("Map", true, DependencyPosition.BEFORE));
+        PluginCandidate other = candidate("Other");
+        List<PluginCandidate> loaded = List.of(core, map, pins, other);
 
-        assertEquals(Set.of("Map", "Pins"), this.finder.find(this.core, loaded, List.of(this.map)));
+        Set<String> found = this.finder.find(core, loaded, List.of(map));
+
+        assertEquals(Set.of("Map", "Pins"), found);
     }
 
     @Test
     void keepsTheOrderOfTheLoadedPlugins() {
-        List<PluginCandidate> loaded = List.of(this.shop, this.bank, this.core);
+        PluginCandidate core = candidate("Core");
+        PluginCandidate shop = candidate("Shop", dependency("core", true, DependencyPosition.BEFORE));
+        PluginCandidate bank = candidate("Bank", dependency("Shop", true, DependencyPosition.BEFORE));
+        List<PluginCandidate> loaded = List.of(shop, bank, core);
 
-        assertEquals(List.of("Shop", "Bank"), List.copyOf(this.finder.find(this.core, loaded, List.of())));
+        Set<String> found = this.finder.find(core, loaded, List.of());
+
+        assertEquals(List.of("Shop", "Bank"), List.copyOf(found));
     }
 
     @Test
     void findsNothingForAPluginNobodyNames() {
-        assertEquals(Set.of(), this.finder.find(candidate("Unknown"), List.of(this.core, this.shop),
-                List.of(this.core)));
+        PluginCandidate core = candidate("Core");
+        PluginCandidate shop = candidate("Shop", dependency("core", true, DependencyPosition.BEFORE));
+        PluginCandidate unknown = candidate("Unknown");
+
+        Set<String> found = this.finder.find(unknown, List.of(core, shop), List.of(core));
+
+        assertEquals(Set.of(), found);
     }
 
     @Test
     void neverReturnsTheGonePluginItself() {
         PluginCandidate selfish = candidate("Core", dependency("Core", true, DependencyPosition.BEFORE));
 
-        assertEquals(Set.of(), this.finder.find(selfish, List.of(selfish), List.of(selfish)));
+        Set<String> found = this.finder.find(selfish, List.of(selfish), List.of(selfish));
+
+        assertEquals(Set.of(), found);
     }
 
     @Test
     void doesNotCountAPluginThatLoadsBeforeTheGoneOneAsItsDependent() {
+        PluginCandidate core = candidate("Core");
         PluginCandidate early = candidate("Early", dependency("Core", false, DependencyPosition.AFTER));
-        List<PluginCandidate> loaded = List.of(this.core, early);
+        List<PluginCandidate> loaded = List.of(core, early);
 
-        assertEquals(Set.of(), this.finder.find(this.core, loaded, loaded));
+        Set<String> found = this.finder.find(core, loaded, loaded);
+
+        assertEquals(Set.of(), found);
     }
 
     @Test
     void countsAnEnabledPluginThatTheGoneOneDeclaredItLoadsBefore() {
+        PluginCandidate other = candidate("Other");
         PluginCandidate loadsFirst = candidate("Core", dependency("Late", false, DependencyPosition.AFTER));
         PluginCandidate late = candidate("late");
         PluginCandidate lateDependent = candidate("Dependent", dependency("Late", true, DependencyPosition.BEFORE));
-        List<PluginCandidate> loaded = List.of(late, lateDependent, this.other);
+        List<PluginCandidate> loaded = List.of(late, lateDependent, other);
 
-        assertEquals(Set.of("late", "Dependent"), this.finder.find(loadsFirst, loaded, List.of(late)));
+        Set<String> found = this.finder.find(loadsFirst, loaded, List.of(late));
+
+        assertEquals(Set.of("late", "Dependent"), found);
     }
 
     @Test
@@ -87,16 +124,21 @@ class NamedDependentFinderTest {
         PluginCandidate loadsFirst = candidate("Core", dependency("Late", false, DependencyPosition.AFTER));
         PluginCandidate late = candidate("Late");
 
-        assertEquals(Set.of(), this.finder.find(loadsFirst, List.of(late), List.of()));
+        Set<String> found = this.finder.find(loadsFirst, List.of(late), List.of());
+
+        assertEquals(Set.of(), found);
     }
 
     @Test
     void followsTheLoadsBeforeDeclarationsOfPluginsThatAlsoGo() {
+        PluginCandidate core = candidate("Core");
         PluginCandidate second = candidate("Second", dependency("Core", true, DependencyPosition.BEFORE),
                 dependency("Third", false, DependencyPosition.AFTER));
         PluginCandidate third = candidate("Third");
         List<PluginCandidate> loaded = List.of(second, third);
 
-        assertEquals(Set.of("Second", "Third"), this.finder.find(this.core, loaded, List.of(second, third)));
+        Set<String> found = this.finder.find(core, loaded, List.of(second, third));
+
+        assertEquals(Set.of("Second", "Third"), found);
     }
 }

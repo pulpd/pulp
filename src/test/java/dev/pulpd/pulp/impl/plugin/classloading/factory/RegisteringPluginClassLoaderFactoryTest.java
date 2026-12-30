@@ -1,23 +1,14 @@
 package dev.pulpd.pulp.impl.plugin.classloading.factory;
 
 import java.io.IOException;
-import java.security.ProtectionDomain;
 
 import dev.pulpd.pulp.impl.plugin.classloading.PluginClassLoader;
-import dev.pulpd.pulp.impl.plugin.classloading.domain.ProtectionDomainFactory;
-import dev.pulpd.pulp.impl.plugin.classloading.init.PluginInitializer;
-import dev.pulpd.pulp.impl.plugin.classloading.lookup.ClassLookup;
-import dev.pulpd.pulp.impl.plugin.classloading.lookup.ClassLookupFactory;
-import dev.pulpd.pulp.impl.plugin.classloading.packaging.PackageAttributesReader;
-import dev.pulpd.pulp.impl.plugin.classloading.parent.ParentClasses;
-import dev.pulpd.pulp.impl.plugin.classloading.resource.ResourceLocator;
-import dev.pulpd.pulp.impl.plugin.classloading.settings.ClassLoaderSettings;
 import dev.pulpd.pulp.impl.plugin.classloading.visibility.LoaderRegistry;
 import dev.pulpd.pulp.impl.plugin.classloading.visibility.OpenLoaderPolicy;
+import dev.pulpd.pulp.impl.plugin.key.NameKey;
 import dev.pulpd.pulp.impl.plugin.key.fixture.NameKeys;
 import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
 import dev.pulpd.pulp.impl.plugin.scan.fixture.PluginCandidates;
-import dev.pulpd.pulp.loader.api.classloading.spi.ClassTransformer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,6 +26,9 @@ import static org.mockito.Mockito.when;
 class RegisteringPluginClassLoaderFactoryTest {
 
     @Mock
+    private NameKey keys;
+
+    @Mock
     private PluginClassLoaderFactory delegate;
 
     @Mock
@@ -46,21 +40,25 @@ class RegisteringPluginClassLoaderFactoryTest {
     @Mock
     private LoaderRegistry registry;
 
-    private final PluginCandidate candidate = PluginCandidates.candidate("Shop");
+    private PluginCandidate candidate;
 
     private RegisteringPluginClassLoaderFactory factory;
 
     @BeforeEach
     void setUp() {
+        this.candidate = PluginCandidates.candidate("Shop");
         this.factory = new RegisteringPluginClassLoaderFactory(this.delegate, this.registry, this.openPolicy,
-                NameKeys.lowerCase());
+                this.keys);
+        when(this.keys.of("Shop")).thenReturn("shop");
         when(this.delegate.create(this.candidate)).thenReturn(this.loader);
         when(this.openPolicy.isOpen(this.candidate.descriptor())).thenReturn(true);
     }
 
     @Test
     void registersTheCreatedLoaderUnderTheNameKeyAndTheOpenSetting() {
-        assertSame(this.loader, this.factory.create(this.candidate));
+        PluginClassLoader created = this.factory.create(this.candidate);
+
+        assertSame(this.loader, created);
         verify(this.registry).register("shop", this.loader, true);
     }
 
@@ -69,7 +67,9 @@ class RegisteringPluginClassLoaderFactoryTest {
         IllegalStateException duplicate = new IllegalStateException("duplicate");
         doThrow(duplicate).when(this.registry).register("shop", this.loader, true);
 
-        assertSame(duplicate, assertThrows(IllegalStateException.class, () -> this.factory.create(this.candidate)));
+        IllegalStateException thrown = assertThrows(IllegalStateException.class, () -> this.factory.create(this.candidate));
+
+        assertSame(duplicate, thrown);
         verify(this.loader).close();
     }
 

@@ -2,6 +2,7 @@ package dev.pulpd.pulp.impl.plugin.lifecycle;
 
 import dev.pulpd.pulp.impl.plugin.dependency.LoadFailure;
 import dev.pulpd.pulp.impl.plugin.dependency.order.SortResult;
+import dev.pulpd.pulp.impl.plugin.key.NameKey;
 import dev.pulpd.pulp.impl.plugin.key.fixture.NameKeys;
 import dev.pulpd.pulp.impl.plugin.lifecycle.dependents.DependentFinder;
 import dev.pulpd.pulp.impl.plugin.lifecycle.discovery.PluginDiscovery;
@@ -13,7 +14,6 @@ import dev.pulpd.pulp.impl.plugin.lifecycle.state.PluginState;
 import dev.pulpd.pulp.impl.plugin.lifecycle.state.PluginStates;
 import dev.pulpd.pulp.impl.plugin.lifecycle.transition.PluginTransitions;
 import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
-import dev.pulpd.pulp.impl.plugin.scan.fixture.PluginCandidates;
 import org.bukkit.plugin.InvalidPluginException;
 import org.bukkit.plugin.PluginLoadOrder;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -59,43 +59,42 @@ class DefaultPluginLifecycleTest {
     @Mock
     private Logger logger;
 
-    private final ManagedPlugin core = ManagedPlugins.managed("Core");
-
-    private final ManagedPlugin shop = ManagedPlugins.managed("Shop");
-
-    private final ManagedPlugin map = ManagedPlugins.managed(
-            PluginCandidates.candidate("Map"), PluginLoadOrder.POSTWORLD);
+    @Mock
+    private NameKey keys;
 
     private DefaultPluginLifecycle lifecycle;
 
     @BeforeEach
     void setUp() {
         this.lifecycle = new DefaultPluginLifecycle(this.discovery, this.factory, this.transitions, this.states,
-                this.dependents, this.retirement, NameKeys.lowerCase(), this.logger);
-        lenient().when(this.states.of(any())).thenReturn(PluginState.LOADED);
+                this.dependents, this.retirement, this.keys, this.logger);
     }
 
-    private void loaded(ManagedPlugin... plugins) throws Exception {
+    private void discovered(ManagedPlugin... plugins) throws Exception {
         List<PluginCandidate> order = Arrays.stream(plugins)
                 .map(ManagedPlugin::candidate).toList();
         when(this.discovery.discover()).thenReturn(new SortResult(order, List.of()));
+        NameKeys.lowerCase(this.keys);
         for (ManagedPlugin plugin : plugins)
             when(this.factory.create(plugin.candidate())).thenReturn(plugin);
+    }
+
+    private void loaded(ManagedPlugin... plugins) throws Exception {
+        discovered(plugins);
         this.lifecycle.loadAll();
     }
 
     @Test
     void loadsEveryPluginInTheSortedOrder() throws Exception {
-        when(this.discovery.discover()).thenReturn(
-                new SortResult(List.of(this.core.candidate(), this.shop.candidate()), List.of()));
-        when(this.factory.create(this.core.candidate())).thenReturn(this.core);
-        when(this.factory.create(this.shop.candidate())).thenReturn(this.shop);
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        ManagedPlugin shop = ManagedPlugins.managed("Shop");
+        discovered(core, shop);
 
         this.lifecycle.loadAll();
 
         InOrder order = inOrder(this.factory);
-        order.verify(this.factory).create(this.core.candidate());
-        order.verify(this.factory).create(this.shop.candidate());
+        order.verify(this.factory).create(core.candidate());
+        order.verify(this.factory).create(shop.candidate());
     }
 
     @Test
@@ -122,102 +121,138 @@ class DefaultPluginLifecycleTest {
 
     @Test
     void skipsThePluginsThatRequireAPluginThatFailedToLoad() throws Exception {
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        ManagedPlugin shop = ManagedPlugins.managed("Shop");
+        ManagedPlugin map = ManagedPlugins.managed("Map");
         InvalidPluginException failure = new InvalidPluginException("no main class");
-        List<PluginCandidate> order = List.of(this.core.candidate(),
-                this.shop.candidate(), this.map.candidate());
+        List<PluginCandidate> order = List.of(core.candidate(),
+                shop.candidate(), map.candidate());
+        NameKeys.lowerCase(this.keys);
         when(this.discovery.discover()).thenReturn(new SortResult(order, List.of()));
-        when(this.factory.create(this.core.candidate())).thenThrow(failure);
-        when(this.factory.create(this.map.candidate())).thenReturn(this.map);
-        when(this.dependents.find(this.core.candidate(), order, List.of())).thenReturn(Set.of("Shop"));
+        when(this.factory.create(core.candidate())).thenThrow(failure);
+        when(this.factory.create(map.candidate())).thenReturn(map);
+        when(this.dependents.find(core.candidate(), order, List.of())).thenReturn(Set.of("Shop"));
 
         this.lifecycle.loadAll();
 
         verify(this.logger).error("Could not load {}", "Core", failure);
         verify(this.logger).error("Could not load {}: it requires {}, which could not be loaded", "Shop", "Core");
-        verify(this.factory, never()).create(this.shop.candidate());
-        verify(this.factory).create(this.map.candidate());
+        verify(this.factory, never()).create(shop.candidate());
+        verify(this.factory).create(map.candidate());
     }
 
     @Test
     void keepsLoadingAfterAPluginThrowsAnUncheckedException() throws Exception {
-        List<PluginCandidate> order = List.of(this.core.candidate(),
-                this.shop.candidate());
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        ManagedPlugin shop = ManagedPlugins.managed("Shop");
+        List<PluginCandidate> order = List.of(core.candidate(),
+                shop.candidate());
+        NameKeys.lowerCase(this.keys);
         when(this.discovery.discover()).thenReturn(new SortResult(order, List.of()));
-        when(this.factory.create(this.core.candidate())).thenThrow(new IllegalStateException("download failed"));
-        when(this.factory.create(this.shop.candidate())).thenReturn(this.shop);
-        when(this.dependents.find(this.core.candidate(), order, List.of())).thenReturn(Set.of());
+        when(this.factory.create(core.candidate())).thenThrow(new IllegalStateException("download failed"));
+        when(this.factory.create(shop.candidate())).thenReturn(shop);
+        when(this.dependents.find(core.candidate(), order, List.of())).thenReturn(Set.of());
 
         this.lifecycle.loadAll();
 
-        verify(this.factory).create(this.shop.candidate());
+        verify(this.factory).create(shop.candidate());
     }
 
     @Test
     void enablesTheStartupPluginsInLoadOrderAndLeavesPostWorldOnesForLater() throws Exception {
-        loaded(this.core, this.shop, this.map);
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        ManagedPlugin shop = ManagedPlugins.managed("Shop");
+        ManagedPlugin map = ManagedPlugins.managed("Map");
+        loaded(core, shop, map);
+        when(core.candidate().descriptor().meta().getLoadOrder()).thenReturn(PluginLoadOrder.STARTUP);
+        when(shop.candidate().descriptor().meta().getLoadOrder()).thenReturn(PluginLoadOrder.STARTUP);
+        when(map.candidate().descriptor().meta().getLoadOrder()).thenReturn(PluginLoadOrder.POSTWORLD);
+        when(this.states.of(core)).thenReturn(PluginState.LOADED);
+        when(this.states.of(shop)).thenReturn(PluginState.LOADED);
+        when(this.states.of(map)).thenReturn(PluginState.LOADED);
         when(this.transitions.enable(any())).thenReturn(true);
 
         this.lifecycle.enableAll();
 
         InOrder order = inOrder(this.transitions);
-        order.verify(this.transitions).enable(this.core);
-        order.verify(this.transitions).enable(this.shop);
-        verify(this.transitions, never()).enable(this.map);
+        order.verify(this.transitions).enable(core);
+        order.verify(this.transitions).enable(shop);
+        verify(this.transitions, never()).enable(map);
     }
 
     @Test
     void enablesThePostWorldPluginsWhenAsked() throws Exception {
-        loaded(this.core, this.map);
-        when(this.transitions.enable(this.map)).thenReturn(true);
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        ManagedPlugin map = ManagedPlugins.managed("Map");
+        loaded(core, map);
+        when(core.candidate().descriptor().meta().getLoadOrder()).thenReturn(PluginLoadOrder.STARTUP);
+        when(map.candidate().descriptor().meta().getLoadOrder()).thenReturn(PluginLoadOrder.POSTWORLD);
+        when(this.states.of(core)).thenReturn(PluginState.LOADED);
+        when(this.states.of(map)).thenReturn(PluginState.LOADED);
+        when(this.transitions.enable(map)).thenReturn(true);
 
         this.lifecycle.enablePostWorld();
 
-        verify(this.transitions).enable(this.map);
-        verify(this.transitions, never()).enable(this.core);
+        verify(this.transitions).enable(map);
+        verify(this.transitions, never()).enable(core);
     }
 
     @Test
     void skipsPluginsThatAreNotLoadedWhenEnablingAll() throws Exception {
-        loaded(this.core, this.shop);
-        when(this.states.of(this.core)).thenReturn(PluginState.FAILED);
-        when(this.transitions.enable(this.shop)).thenReturn(true);
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        ManagedPlugin shop = ManagedPlugins.managed("Shop");
+        loaded(core, shop);
+        when(shop.candidate().descriptor().meta().getLoadOrder()).thenReturn(PluginLoadOrder.STARTUP);
+        when(this.states.of(core)).thenReturn(PluginState.FAILED);
+        when(this.states.of(shop)).thenReturn(PluginState.LOADED);
+        when(this.transitions.enable(shop)).thenReturn(true);
 
         this.lifecycle.enableAll();
 
-        verify(this.transitions, never()).enable(this.core);
+        verify(this.transitions, never()).enable(core);
     }
 
     @Test
     void failsAPluginThatDoesNotEnableAfterRetiringTheOnesThatNeedIt() throws Exception {
-        loaded(this.core, this.shop);
-        when(this.transitions.enable(this.core)).thenReturn(false);
-        when(this.states.of(this.shop)).thenReturn(PluginState.ENABLED);
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        ManagedPlugin shop = ManagedPlugins.managed("Shop");
+        loaded(core, shop);
+        when(core.candidate().descriptor().meta().getLoadOrder()).thenReturn(PluginLoadOrder.STARTUP);
+        when(this.states.of(core)).thenReturn(PluginState.LOADED);
+        when(this.transitions.enable(core)).thenReturn(false);
+        when(this.states.of(shop)).thenReturn(PluginState.ENABLED);
 
         this.lifecycle.enableAll();
 
         InOrder order = inOrder(this.retirement, this.transitions);
-        order.verify(this.retirement).retire(this.core, List.of(this.shop, this.core));
-        order.verify(this.transitions).fail(this.core);
+        order.verify(this.retirement).retire(core, List.of(shop, core));
+        order.verify(this.transitions).fail(core);
     }
 
     @Test
     void disablesEnabledAndLoadedPluginsInReverseLoadOrder() throws Exception {
-        loaded(this.core, this.shop, this.map);
-        when(this.states.of(this.core)).thenReturn(PluginState.ENABLED);
-        when(this.states.of(this.shop)).thenReturn(PluginState.FAILED);
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        ManagedPlugin shop = ManagedPlugins.managed("Shop");
+        ManagedPlugin map = ManagedPlugins.managed("Map");
+        loaded(core, shop, map);
+        when(this.states.of(core)).thenReturn(PluginState.ENABLED);
+        when(this.states.of(shop)).thenReturn(PluginState.FAILED);
+        when(this.states.of(map)).thenReturn(PluginState.LOADED);
 
         this.lifecycle.disableAll();
 
         InOrder order = inOrder(this.transitions);
-        order.verify(this.transitions).disable(this.map);
-        order.verify(this.transitions).disable(this.core);
-        verify(this.transitions, never()).disable(this.shop);
+        order.verify(this.transitions).disable(map);
+        order.verify(this.transitions).disable(core);
+        verify(this.transitions, never()).disable(shop);
     }
 
     @Test
     void enablesOnePluginByNameIgnoringCase() throws Exception {
-        loaded(this.core);
-        when(this.transitions.enable(this.core)).thenReturn(true);
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        loaded(core);
+        when(this.states.of(core)).thenReturn(PluginState.LOADED);
+        when(this.transitions.enable(core)).thenReturn(true);
 
         boolean enabled = this.lifecycle.enable("CORE");
 
@@ -226,7 +261,8 @@ class DefaultPluginLifecycleTest {
 
     @Test
     void reportsFalseWhenEnablingAnUnknownPlugin() throws Exception {
-        loaded(this.core);
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        loaded(core);
 
         boolean enabled = this.lifecycle.enable("unknown");
 
@@ -236,8 +272,9 @@ class DefaultPluginLifecycleTest {
 
     @Test
     void reportsFalseWhenEnablingAPluginThatIsNotLoaded() throws Exception {
-        loaded(this.core);
-        when(this.states.of(this.core)).thenReturn(PluginState.ENABLED);
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        loaded(core);
+        when(this.states.of(core)).thenReturn(PluginState.ENABLED);
 
         boolean enabled = this.lifecycle.enable("Core");
 
@@ -247,33 +284,38 @@ class DefaultPluginLifecycleTest {
 
     @Test
     void reportsFalseWhenAPluginEnabledByNameFails() throws Exception {
-        loaded(this.core);
-        when(this.transitions.enable(this.core)).thenReturn(false);
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        loaded(core);
+        when(this.states.of(core)).thenReturn(PluginState.LOADED);
+        when(this.transitions.enable(core)).thenReturn(false);
 
         boolean enabled = this.lifecycle.enable("Core");
 
         assertFalse(enabled);
-        verify(this.retirement).retire(this.core, List.of(this.core));
-        verify(this.transitions).fail(this.core);
+        verify(this.retirement).retire(core, List.of(core));
+        verify(this.transitions).fail(core);
     }
 
     @Test
     void disablesOnePluginAfterThePluginsThatNeedIt() throws Exception {
-        loaded(this.core, this.shop);
-        when(this.states.of(this.core)).thenReturn(PluginState.ENABLED);
-        when(this.states.of(this.shop)).thenReturn(PluginState.ENABLED);
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        ManagedPlugin shop = ManagedPlugins.managed("Shop");
+        loaded(core, shop);
+        when(this.states.of(core)).thenReturn(PluginState.ENABLED);
+        when(this.states.of(shop)).thenReturn(PluginState.ENABLED);
 
         boolean disabled = this.lifecycle.disable("Core");
 
         assertTrue(disabled);
         InOrder order = inOrder(this.retirement, this.transitions);
-        order.verify(this.retirement).retire(this.core, List.of(this.shop, this.core));
-        order.verify(this.transitions).disable(this.core);
+        order.verify(this.retirement).retire(core, List.of(shop, core));
+        order.verify(this.transitions).disable(core);
     }
 
     @Test
     void reportsFalseWhenDisablingAnUnknownPlugin() throws Exception {
-        loaded(this.core);
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        loaded(core);
 
         boolean disabled = this.lifecycle.disable("Unknown");
 
@@ -283,8 +325,9 @@ class DefaultPluginLifecycleTest {
 
     @Test
     void reportsFalseWhenDisablingAPluginThatIsAlreadyGone() throws Exception {
-        loaded(this.core);
-        when(this.states.of(this.core)).thenReturn(PluginState.FAILED);
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        loaded(core);
+        when(this.states.of(core)).thenReturn(PluginState.FAILED);
 
         boolean disabled = this.lifecycle.disable("Core");
 

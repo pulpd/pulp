@@ -9,20 +9,25 @@ import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
 import dev.pulpd.pulp.impl.plugin.scan.fixture.PluginCandidates;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+@ExtendWith(MockitoExtension.class)
 class DependencyGraphTest {
 
-    private final PluginCandidate a = PluginCandidates.candidate("A");
+    private PluginCandidate a;
 
-    private final PluginCandidate b = PluginCandidates.candidate("B");
+    private PluginCandidate b;
 
     private DependencyGraph graph;
 
     @BeforeEach
     void setUp() {
+        this.a = PluginCandidates.candidate();
+        this.b = PluginCandidates.candidate();
         Map<String, PluginCandidate> nodes = new LinkedHashMap<>();
         nodes.put("b", this.b);
         nodes.put("a", this.a);
@@ -32,21 +37,29 @@ class DependencyGraphTest {
 
     @Test
     void listKeysInTheGivenOrder() {
-        assertEquals(List.of("b", "a"), List.copyOf(this.graph.keys()));
+        Set<String> keys = this.graph.keys();
+
+        assertEquals(List.of("b", "a"), List.copyOf(keys));
     }
 
     @Test
     void getsACandidateByKey() {
-        assertSame(this.a, this.graph.candidate("a"));
+        PluginCandidate found = this.graph.candidate("a");
+
+        assertSame(this.a, found);
     }
 
     @Test
     void listsWhatAPluginWaitsFor() {
-        assertEquals(Set.of("b"), this.graph.loadsAfter("a"));
+        Set<String> loadsAfter = this.graph.loadsAfter("a");
+
+        assertEquals(Set.of("b"), loadsAfter);
     }
 
     @Test
     void listsWhatAPluginRequires() {
-        assertEquals(Set.of("a"), this.graph.requires("b"));
+        Set<String> requires = this.graph.requires("b");
+
+        assertEquals(Set.of("a"), requires);
     }
 }
