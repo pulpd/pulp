@@ -1,6 +1,11 @@
 package dev.pulpd.pulp.impl.plugin.library.loader;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.net.URL;
+import java.util.Enumeration;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -9,21 +14,32 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NoLibraryClassesTest {
 
-    private final NoLibraryClasses libraries = new NoLibraryClasses();
+    private NoLibraryClasses libraries;
+
+    @BeforeEach
+    void setUp() {
+        this.libraries = new NoLibraryClasses();
+    }
 
     @Test
     void findsNothing() {
-        assertTrue(this.libraries.find("java.lang.String").isEmpty());
+        Optional<Class<?>> found = this.libraries.find("java.lang.String");
+
+        assertTrue(found.isEmpty());
     }
 
     @Test
     void findsNoFile() {
-        assertNull(this.libraries.resource("data.txt"));
+        URL found = this.libraries.resource("data.txt");
+
+        assertNull(found);
     }
 
     @Test
     void listsNoFiles() {
-        assertFalse(this.libraries.resources("data.txt").hasMoreElements());
+        Enumeration<URL> found = this.libraries.resources("data.txt");
+
+        assertFalse(found.hasMoreElements());
     }
 
     @Test

@@ -1,6 +1,5 @@
 package dev.pulpd.pulp.impl.plugin.classloading.resource;
 
-import java.io.IOException;
 import java.net.URI;
 import java.net.URL;
 
@@ -13,7 +12,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -22,7 +20,12 @@ class JarUrlResourceLocatorTest {
     @Mock
     private PluginArchive archive;
 
-    private JarUrlResourceLocator locator = new JarUrlResourceLocator();
+    private JarUrlResourceLocator locator;
+
+    @BeforeEach
+    void setUp() {
+        this.locator = new JarUrlResourceLocator();
+    }
 
     @Test
     void buildsAJarUrlForAFileTheArchiveHolds() throws Exception {
@@ -49,7 +52,9 @@ class JarUrlResourceLocatorTest {
     void answersNullForAFileTheArchiveLacks() throws Exception {
         when(this.archive.contains("config.yml")).thenReturn(false);
 
-        assertNull(this.locator.locate(this.archive, "config.yml"));
+        URL url = this.locator.locate(this.archive, "config.yml");
+
+        assertNull(url);
     }
 
     @Test
@@ -64,6 +69,8 @@ class JarUrlResourceLocatorTest {
 
     @Test
     void answersNullForANameThatStartsWithASlash() throws Exception {
-        assertNull(this.locator.locate(this.archive, "/config.yml"));
+        URL url = this.locator.locate(this.archive, "/config.yml");
+
+        assertNull(url);
     }
 }

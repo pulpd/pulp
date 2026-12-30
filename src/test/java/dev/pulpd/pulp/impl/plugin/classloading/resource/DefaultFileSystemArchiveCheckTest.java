@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import com.google.common.jimfs.Configuration;
 import com.google.common.jimfs.Jimfs;
 import dev.pulpd.pulp.impl.plugin.source.PluginArchive;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -21,13 +22,20 @@ class DefaultFileSystemArchiveCheckTest {
     @Mock
     private PluginArchive archive;
 
-    private final DefaultFileSystemArchiveCheck check = new DefaultFileSystemArchiveCheck();
+    private DefaultFileSystemArchiveCheck check;
+
+    @BeforeEach
+    void setUp() {
+        this.check = new DefaultFileSystemArchiveCheck();
+    }
 
     @Test
     void acceptsAnArchiveOnTheDefaultFileSystem() {
         when(this.archive.location()).thenReturn(Path.of("shop.jar"));
 
-        assertTrue(this.check.isOnDefaultFileSystem(this.archive));
+        boolean onDefault = this.check.isOnDefaultFileSystem(this.archive);
+
+        assertTrue(onDefault);
     }
 
     @Test
@@ -35,7 +43,9 @@ class DefaultFileSystemArchiveCheckTest {
         try (FileSystem memory = Jimfs.newFileSystem(Configuration.unix())) {
             when(this.archive.location()).thenReturn(memory.getPath("/shop.jar"));
 
-            assertFalse(this.check.isOnDefaultFileSystem(this.archive));
+            boolean onDefault = this.check.isOnDefaultFileSystem(this.archive);
+
+            assertFalse(onDefault);
         }
     }
 }

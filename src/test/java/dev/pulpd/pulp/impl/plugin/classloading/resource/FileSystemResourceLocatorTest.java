@@ -10,9 +10,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -31,13 +29,22 @@ class FileSystemResourceLocatorTest {
     @Mock
     private ResourceLocator elsewhere;
 
+    private FileSystemResourceLocator locator;
+
+    @BeforeEach
+    void setUp() {
+        this.locator = new FileSystemResourceLocator(this.disk, this.onDisk, this.elsewhere);
+    }
+
     @Test
     void usesTheDiskLocatorForAnArchiveOnTheDefaultFileSystem() throws Exception {
         URL url = URI.create("file:///a.yml").toURL();
         when(this.disk.isOnDefaultFileSystem(this.archive)).thenReturn(true);
         when(this.onDisk.locate(this.archive, "a.yml")).thenReturn(url);
 
-        assertSame(url, new FileSystemResourceLocator(this.disk, this.onDisk, this.elsewhere).locate(this.archive, "a.yml"));
+        URL located = this.locator.locate(this.archive, "a.yml");
+
+        assertSame(url, located);
         verifyNoInteractions(this.elsewhere);
     }
 
@@ -47,7 +54,9 @@ class FileSystemResourceLocatorTest {
         when(this.disk.isOnDefaultFileSystem(this.archive)).thenReturn(false);
         when(this.elsewhere.locate(this.archive, "a.yml")).thenReturn(url);
 
-        assertSame(url, new FileSystemResourceLocator(this.disk, this.onDisk, this.elsewhere).locate(this.archive, "a.yml"));
+        URL located = this.locator.locate(this.archive, "a.yml");
+
+        assertSame(url, located);
         verifyNoInteractions(this.onDisk);
     }
 }

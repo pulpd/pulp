@@ -1,9 +1,9 @@
 package dev.pulpd.pulp.impl.plugin.library.resolve;
 
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -11,11 +11,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class CollectingLibraryStoreTest {
 
-    private final CollectingLibraryStore store = new CollectingLibraryStore();
+    private CollectingLibraryStore store;
+
+    @BeforeEach
+    void setUp() {
+        this.store = new CollectingLibraryStore();
+    }
 
     @Test
     void startsEmpty() {
-        assertEquals(List.of(), this.store.paths());
+        List<Path> paths = this.store.paths();
+
+        assertEquals(List.of(), paths);
     }
 
     @Test
@@ -23,7 +30,9 @@ class CollectingLibraryStoreTest {
         this.store.addLibrary(Path.of("a.jar"));
         this.store.addLibrary(Path.of("b.jar"));
 
-        assertEquals(List.of(Path.of("a.jar"), Path.of("b.jar")), this.store.paths());
+        List<Path> paths = this.store.paths();
+
+        assertEquals(List.of(Path.of("a.jar"), Path.of("b.jar")), paths);
     }
 
     @Test

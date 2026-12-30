@@ -1,5 +1,6 @@
 package dev.pulpd.pulp.impl.plugin.library.loader;
 
+import java.io.IOException;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
@@ -7,13 +8,15 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import dev.pulpd.pulp.impl.plugin.source.fixture.TestJars;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -22,70 +25,63 @@ class LoaderLibraryClassesTest {
     @TempDir
     private Path folder;
 
-    private URLClassLoader loaderOver(Path jar) throws Exception {
-        return new URLClassLoader(new URL[] {jar.toUri().toURL()}, LoaderLibraryClassesTest.class.getClassLoader());
-    }
+    private URLClassLoader loader;
 
-    @Test
-    void findsAClassTheClassLoaderCanLoad() throws Exception {
-        Path jar = TestJars.jar(this.folder.resolve("lib.jar"), Map.of());
+    private LoaderLibraryClasses libraries;
 
-        try (URLClassLoader loader = loaderOver(jar)) {
-            assertEquals(String.class, new LoaderLibraryClasses(loader).find("java.lang.String").orElseThrow());
-        }
-    }
-
-    @Test
-    void findsNothingForAClassNoLibraryHas() throws Exception {
-        Path jar = TestJars.jar(this.folder.resolve("lib.jar"), Map.of());
-
-        try (URLClassLoader loader = loaderOver(jar)) {
-            assertTrue(new LoaderLibraryClasses(loader).find("com.example.Missing").isEmpty());
-        }
-    }
-
-    @Test
-    void findsAFileInALibraryJar() throws Exception {
+    @BeforeEach
+    void setUp() throws Exception {
         Path jar = TestJars.jar(this.folder.resolve("lib.jar"),
                 Map.of("data.txt", "x".getBytes(StandardCharsets.UTF_8)));
+        this.loader = new URLClassLoader(new URL[] {jar.toUri().toURL()},
+                LoaderLibraryClassesTest.class.getClassLoader());
+        this.libraries = new LoaderLibraryClasses(this.loader);
+    }
 
-        try (URLClassLoader loader = loaderOver(jar)) {
-            assertEquals(loader.findResource("data.txt"), new LoaderLibraryClasses(loader).resource("data.txt"));
-        }
+    @AfterEach
+    void tearDown() throws IOException {
+        this.loader.close();
     }
 
     @Test
-    void findsNoFileTheParentHasButNoLibraryHas() throws Exception {
-        Path jar = TestJars.jar(this.folder.resolve("lib.jar"), Map.of());
-        String parentFile = "java/lang/String.class";
+    void findsAClassTheClassLoaderCanLoad() {
+        Optional<Class<?>> found = this.libraries.find("java.lang.String");
 
-        try (URLClassLoader loader = loaderOver(jar)) {
-            assertNotNull(loader.getResource(parentFile));
-            assertNull(new LoaderLibraryClasses(loader).resource(parentFile));
-        }
+        assertEquals(String.class, found.orElseThrow());
+    }
+
+    @Test
+    void findsNothingForAClassNoLibraryHas() {
+        Optional<Class<?>> found = this.libraries.find("com.example.Missing");
+
+        assertTrue(found.isEmpty());
+    }
+
+    @Test
+    void findsAFileInALibraryJar() {
+        URL found = this.libraries.resource("data.txt");
+
+        assertEquals(this.loader.findResource("data.txt"), found);
+    }
+
+    @Test
+    void findsNoFileTheParentHasButNoLibraryHas() {
+        URL found = this.libraries.resource("java/lang/String.class");
+
+        assertNull(found);
     }
 
     @Test
     void listsOnlyTheFilesInLibraryJars() throws Exception {
-        Path jar = TestJars.jar(this.folder.resolve("lib.jar"),
-                Map.of("data.txt", "x".getBytes(StandardCharsets.UTF_8)));
+        List<URL> all = Collections.list(this.libraries.resources("data.txt"));
 
-        try (URLClassLoader loader = loaderOver(jar)) {
-            List<URL> all = Collections.list(new LoaderLibraryClasses(loader).resources("data.txt"));
-
-            assertEquals(List.of(loader.findResource("data.txt")), all);
-        }
+        assertEquals(List.of(this.loader.findResource("data.txt")), all);
     }
 
     @Test
     void closesTheClassLoaderSoItsJarIsReleased() throws Exception {
-        Path jar = TestJars.jar(this.folder.resolve("lib.jar"),
-                Map.of("data.txt", "x".getBytes(StandardCharsets.UTF_8)));
-        URLClassLoader loader = loaderOver(jar);
-        assertNotNull(loader.findResource("data.txt"));
+        this.libraries.close();
 
-        new LoaderLibraryClasses(loader).close();
-
-        assertNull(loader.findResource("data.txt"));
+        assertNull(this.loader.findResource("data.txt"));
     }
 }

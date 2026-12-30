@@ -5,6 +5,7 @@ import java.net.URLStreamHandler;
 
 import dev.pulpd.pulp.impl.plugin.classloading.resource.fixture.FixtureUrlStreamHandler;
 import dev.pulpd.pulp.impl.plugin.source.PluginArchive;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -26,12 +27,19 @@ class ArchiveUrlResourceLocatorTest {
 
     private final URLStreamHandler handler = new FixtureUrlStreamHandler();
 
+    private ArchiveUrlResourceLocator locator;
+
+    @BeforeEach
+    void setUp() {
+        this.locator = new ArchiveUrlResourceLocator(this.handlers);
+    }
+
     @Test
     void buildsAnArchiveUrlWithTheNamePercentEncoded() throws Exception {
         when(this.archive.contains("my file.yml")).thenReturn(true);
         when(this.handlers.create(this.archive)).thenReturn(this.handler);
 
-        URL url = new ArchiveUrlResourceLocator(this.handlers).locate(this.archive, "my file.yml");
+        URL url = this.locator.locate(this.archive, "my file.yml");
 
         assertEquals("pulp-archive", url.getProtocol());
         assertEquals("/my%20file.yml", url.getPath());
@@ -42,7 +50,7 @@ class ArchiveUrlResourceLocatorTest {
         when(this.archive.contains("a?b#c.yml")).thenReturn(true);
         when(this.handlers.create(this.archive)).thenReturn(this.handler);
 
-        URL url = new ArchiveUrlResourceLocator(this.handlers).locate(this.archive, "a?b#c.yml");
+        URL url = this.locator.locate(this.archive, "a?b#c.yml");
 
         assertEquals("/a%3Fb%23c.yml", url.getPath());
         assertNull(url.getQuery());
@@ -52,7 +60,9 @@ class ArchiveUrlResourceLocatorTest {
     void answersNullForAFileTheArchiveLacks() throws Exception {
         when(this.archive.contains("config.yml")).thenReturn(false);
 
-        assertNull(new ArchiveUrlResourceLocator(this.handlers).locate(this.archive, "config.yml"));
+        URL url = this.locator.locate(this.archive, "config.yml");
+
+        assertNull(url);
         verifyNoInteractions(this.handlers);
     }
 }
