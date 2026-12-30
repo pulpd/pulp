@@ -27,23 +27,31 @@ class DescriptorTest {
     @Test
     void takesItsNameFromTheMetadata() {
         when(this.meta.getName()).thenReturn("Shop");
+        Descriptor descriptor = new Descriptor(DescriptorKind.LEGACY, this.meta, List.of(), true);
 
-        assertEquals("Shop", new Descriptor(DescriptorKind.LEGACY, this.meta, List.of(), true).name());
+        String name = descriptor.name();
+
+        assertEquals("Shop", name);
     }
 
     @Test
     void copiesTheDependencies() {
         List<Dependency> dependencies = new ArrayList<>(List.of(this.dependency));
-
         Descriptor descriptor = new Descriptor(DescriptorKind.PAPER, this.meta, dependencies, false);
         dependencies.clear();
 
-        assertEquals(List.of(this.dependency), descriptor.dependencies());
+        List<Dependency> copied = descriptor.dependencies();
+
+        assertEquals(List.of(this.dependency), copied);
     }
 
     @Test
-    void rejectsAMissingKindOrMeta() {
+    void rejectsAMissingKind() {
         assertThrows(NullPointerException.class, () -> new Descriptor(null, this.meta, List.of(), true));
+    }
+
+    @Test
+    void rejectsAMissingMeta() {
         assertThrows(NullPointerException.class, () -> new Descriptor(DescriptorKind.LEGACY, null, List.of(), true));
     }
 }
