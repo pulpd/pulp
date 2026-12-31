@@ -20,7 +20,10 @@ import java.util.function.Consumer;
  * disabled are dropped instead of run. An asynchronous task is timed from the tick it was handed
  * over, not from when it finishes.
  *
- * @apiNote {@link #tick()} must be called by one thread only; scheduling may come from any thread.
+ * <p>A task scheduled with no delay while a tick is in progress runs in that same tick. A task
+ * that keeps scheduling itself with no delay therefore keeps the tick from ending.
+ *
+ * <p>{@link #tick()} must be called by one thread only; scheduling may come from any thread.
  */
 public final class TickScheduler {
 
@@ -66,14 +69,17 @@ public final class TickScheduler {
     }
 
     /**
-     * Advances one tick and runs every task that is due.
+     * Advances one tick and runs every task that is due, including those that become due while it
+     * runs.
      */
     public void tick() {
         long tick = this.currentTick.incrementAndGet();
         this.queue.drain();
         PulpTask task;
-        while ((task = this.queue.pollDue(tick)) != null)
+        while ((task = this.queue.pollDue(tick)) != null) {
             runOne(task, tick);
+            this.queue.drain();
+        }
     }
 
     /**

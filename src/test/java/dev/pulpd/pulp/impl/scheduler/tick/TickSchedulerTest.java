@@ -260,4 +260,18 @@ class TickSchedulerTest {
         verifyNoInteractions(this.workers);
         verify(this.queue).forget(this.task);
     }
+
+    @Test
+    void tasksAddedWhileOneRunsAreTakenInBeforeTheNextOne() {
+        dueOnFirstTick(true);
+        when(this.task.isSync()).thenReturn(true);
+        when(this.task.repeats()).thenReturn(false);
+
+        this.scheduler.tick();
+
+        InOrder order = inOrder(this.runner, this.queue);
+        order.verify(this.runner).run(this.task);
+        order.verify(this.queue).drain();
+        order.verify(this.queue).pollDue(1);
+    }
 }
