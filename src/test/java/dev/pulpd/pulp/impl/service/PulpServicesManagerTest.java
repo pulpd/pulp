@@ -14,12 +14,12 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -47,7 +47,7 @@ class PulpServicesManagerTest {
 
     @BeforeEach
     void setUp() {
-        manager = new PulpServicesManager(this.store, this.factory, this.events);
+        this.manager = new PulpServicesManager(this.store, this.factory, this.events);
     }
 
     @Test
@@ -108,15 +108,27 @@ class PulpServicesManagerTest {
     void registrationIsTheFirstOfTheType() {
         when(this.store.of(String.class)).thenReturn(List.of(this.registration));
 
-        assertSame(this.registration, this.manager.getRegistration(String.class));
+        RegisteredServiceProvider<String> first = this.manager.getRegistration(String.class);
+
+        assertSame(this.registration, first);
     }
 
     @Test
     void registrationIsNullWhenNoneExist() {
         when(this.store.of(String.class)).thenReturn(List.of());
 
-        assertNull(this.manager.getRegistration(String.class));
-        assertNull(this.manager.load(String.class));
+        RegisteredServiceProvider<String> first = this.manager.getRegistration(String.class);
+
+        assertNull(first);
+    }
+
+    @Test
+    void loadIsNullWhenNoneExist() {
+        when(this.store.of(String.class)).thenReturn(List.of());
+
+        String loaded = this.manager.load(String.class);
+
+        assertNull(loaded);
     }
 
     @Test
@@ -124,36 +136,53 @@ class PulpServicesManagerTest {
         when(this.registration.getProvider()).thenReturn("x");
         when(this.store.of(String.class)).thenReturn(List.of(this.registration));
 
-        assertEquals("x", this.manager.load(String.class));
+        String loaded = this.manager.load(String.class);
+
+        assertEquals("x", loaded);
     }
 
     @Test
     void registrationsOfTypeComeFromStore() {
         when(this.store.of(String.class)).thenReturn(List.of(this.registration));
 
-        assertEquals(List.of(this.registration), this.manager.getRegistrations(String.class));
+        Collection<RegisteredServiceProvider<String>> registrations = this.manager.getRegistrations(String.class);
+
+        assertEquals(List.of(this.registration), registrations);
     }
 
     @Test
     void registrationsOfPluginComeFromStore() {
         when(this.store.of(this.plugin)).thenReturn(List.of(this.registration));
 
-        assertEquals(List.of(this.registration), this.manager.getRegistrations(this.plugin));
+        List<RegisteredServiceProvider<?>> registrations = this.manager.getRegistrations(this.plugin);
+
+        assertEquals(List.of(this.registration), registrations);
     }
 
     @Test
     void knownServicesComeFromStore() {
         when(this.store.types()).thenReturn(Set.of(String.class));
 
-        assertEquals(Set.of(String.class), Set.copyOf(this.manager.getKnownServices()));
+        Collection<Class<?>> known = this.manager.getKnownServices();
+
+        assertEquals(Set.of(String.class), Set.copyOf(known));
     }
 
     @Test
-    void providedForTellsWhetherAnyProviderExists() {
+    void providedForIsTrueWhenAProviderExists() {
         when(this.store.of(String.class)).thenReturn(List.of(this.registration));
+
+        boolean provided = this.manager.isProvidedFor(String.class);
+
+        assertTrue(provided);
+    }
+
+    @Test
+    void providedForIsFalseWhenNoProviderExists() {
         when(this.store.of(Integer.class)).thenReturn(List.of());
 
-        assertTrue(this.manager.isProvidedFor(String.class));
-        assertFalse(this.manager.isProvidedFor(Integer.class));
+        boolean provided = this.manager.isProvidedFor(Integer.class);
+
+        assertFalse(provided);
     }
 }

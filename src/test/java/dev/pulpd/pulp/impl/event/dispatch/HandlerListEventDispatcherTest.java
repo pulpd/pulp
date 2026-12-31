@@ -48,6 +48,12 @@ class HandlerListEventDispatcherTest {
     @Mock
     private PluginMeta meta;
 
+    @Mock
+    private Event report;
+
+    @Mock
+    private HandlerList reportHandlers;
+
     private HandlerListEventDispatcher dispatcher;
 
     @BeforeEach
@@ -55,19 +61,28 @@ class HandlerListEventDispatcherTest {
         this.dispatcher = new HandlerListEventDispatcher(this.thread, this.failures, this.logger);
     }
 
-    private void primaryThreadWithOneRegistration() {
+    private void oneRegistrationFor(Event event) {
         when(this.thread.isPrimary()).thenReturn(true);
-        when(this.event.isAsynchronous()).thenReturn(false);
-        when(this.event.getHandlers()).thenReturn(this.handlers);
+        when(event.isAsynchronous()).thenReturn(false);
+        when(event.getHandlers()).thenReturn(this.handlers);
         when(this.handlers.getRegisteredListeners()).thenReturn(new RegisteredListener[] {this.registration});
         when(this.registration.getPlugin()).thenReturn(this.plugin);
+    }
+
+    private void primaryThreadWithOneRegistration() {
+        oneRegistrationFor(this.event);
         when(this.plugin.isEnabled()).thenReturn(true);
     }
 
     private void namedPlugin() {
         when(this.plugin.getPluginMeta()).thenReturn(this.meta);
         when(this.meta.getDisplayName()).thenReturn("Shop v1.0");
-        when(this.event.getEventName()).thenReturn("DemoEvent");
+    }
+
+    private void nobodyListensToTheReport() {
+        when(this.report.isAsynchronous()).thenReturn(false);
+        when(this.report.getHandlers()).thenReturn(this.reportHandlers);
+        when(this.reportHandlers.getRegisteredListeners()).thenReturn(new RegisteredListener[0]);
     }
 
     @Test
@@ -81,7 +96,7 @@ class HandlerListEventDispatcherTest {
 
     @Test
     void skipsARegistrationOfADisabledPlugin() throws Exception {
-        primaryThreadWithOneRegistration();
+        oneRegistrationFor(this.event);
         when(this.plugin.isEnabled()).thenReturn(false);
 
         this.dispatcher.callEvent(this.event);
@@ -134,36 +149,46 @@ class HandlerListEventDispatcherTest {
     }
 
     @Test
-    void logsAFailureAndReportsItWithAFailureEvent() throws Exception {
+    void logsAFailure() throws Exception {
         primaryThreadWithOneRegistration();
         namedPlugin();
+        nobodyListensToTheReport();
         RuntimeException failure = new RuntimeException("boom!");
-        Event report = mock(Event.class);
-        HandlerList reportHandlers = mock(HandlerList.class);
+        when(this.event.getEventName()).thenReturn("DemoEvent");
         doThrow(failure).when(this.registration).callEvent(this.event);
         when(this.failures.of("Could not pass event DemoEvent to Shop v1.0", failure, this.registration, this.event))
-                .thenReturn(report);
-        when(report.isAsynchronous()).thenReturn(false);
-        when(report.getHandlers()).thenReturn(reportHandlers);
-        when(reportHandlers.getRegisteredListeners()).thenReturn(new RegisteredListener[0]);
+                .thenReturn(this.report);
 
         this.dispatcher.callEvent(this.event);
 
         verify(this.logger).error("Could not pass event DemoEvent to Shop v1.0", failure);
-        verify(reportHandlers).getRegisteredListeners();
+    }
+
+    @Test
+    void reportsAFailureWithAFailureEvent() throws Exception {
+        primaryThreadWithOneRegistration();
+        namedPlugin();
+        nobodyListensToTheReport();
+        RuntimeException failure = new RuntimeException("boom!");
+        when(this.event.getEventName()).thenReturn("DemoEvent");
+        doThrow(failure).when(this.registration).callEvent(this.event);
+        when(this.failures.of("Could not pass event DemoEvent to Shop v1.0", failure, this.registration, this.event))
+                .thenReturn(this.report);
+
+        this.dispatcher.callEvent(this.event);
+
+        verify(this.reportHandlers).getRegisteredListeners();
     }
 
     @Test
     void logsAnEventExceptionToo() throws Exception {
         primaryThreadWithOneRegistration();
         namedPlugin();
+        nobodyListensToTheReport();
         EventException failure = new EventException("bad");
-        Event report = mock(Event.class);
-        HandlerList reportHandlers = mock(HandlerList.class);
+        when(this.event.getEventName()).thenReturn("DemoEvent");
         doThrow(failure).when(this.registration).callEvent(this.event);
-        when(this.failures.of(anyString(), any(), any(), any())).thenReturn(report);
-        when(report.getHandlers()).thenReturn(reportHandlers);
-        when(reportHandlers.getRegisteredListeners()).thenReturn(new RegisteredListener[0]);
+        when(this.failures.of(anyString(), any(), any(), any())).thenReturn(this.report);
 
         this.dispatcher.callEvent(this.event);
 
@@ -171,41 +196,71 @@ class HandlerListEventDispatcherTest {
     }
 
     @Test
-    void doesNotReportAFailureOfAServerExceptionEventAgain() throws Exception {
+    void logsAFailureOfAServerExceptionEvent() throws Exception {
         ServerExceptionEvent serverException = mock(ServerExceptionEvent.class);
         RuntimeException failure = new RuntimeException("boom!");
-        when(this.thread.isPrimary()).thenReturn(true);
-        when(serverException.isAsynchronous()).thenReturn(false);
-        when(serverException.getHandlers()).thenReturn(this.handlers);
-        when(serverException.getEventName()).thenReturn("ServerExceptionEvent");
-        when(this.handlers.getRegisteredListeners()).thenReturn(new RegisteredListener[] {this.registration});
-        when(this.registration.getPlugin()).thenReturn(this.plugin);
+        oneRegistrationFor(serverException);
+        namedPlugin();
         when(this.plugin.isEnabled()).thenReturn(true);
-        when(this.plugin.getPluginMeta()).thenReturn(this.meta);
-        when(this.meta.getDisplayName()).thenReturn("Shop v1.0");
+        when(serverException.getEventName()).thenReturn("ServerExceptionEvent");
         doThrow(failure).when(this.registration).callEvent(serverException);
 
         this.dispatcher.callEvent(serverException);
 
         verify(this.logger).error("Could not pass event ServerExceptionEvent to Shop v1.0", failure);
+    }
+
+    @Test
+    void doesNotReportAFailureOfAServerExceptionEventAgain() throws Exception {
+        ServerExceptionEvent serverException = mock(ServerExceptionEvent.class);
+        RuntimeException failure = new RuntimeException("boom!");
+        oneRegistrationFor(serverException);
+        namedPlugin();
+        when(this.plugin.isEnabled()).thenReturn(true);
+        when(serverException.getEventName()).thenReturn("ServerExceptionEvent");
+        doThrow(failure).when(this.registration).callEvent(serverException);
+
+        this.dispatcher.callEvent(serverException);
+
         verifyNoInteractions(this.failures);
     }
 
     @Test
-    void namesAnAuthorOnlyOnceForANag() throws Exception {
+    void stopsFurtherNagsAfterNaggingAPlugin() throws Exception {
         primaryThreadWithOneRegistration();
-        when(this.plugin.getPluginMeta()).thenReturn(this.meta);
-        when(this.meta.getDisplayName()).thenReturn("Shop v1.0");
+        namedPlugin();
         when(this.meta.getAuthors()).thenReturn(List.of("Very very cool Author"));
-        when(this.plugin.isNaggable()).thenReturn(true, false);
+        when(this.plugin.isNaggable()).thenReturn(true);
         doThrow(new AuthorNagException("old api")).when(this.registration).callEvent(this.event);
 
         this.dispatcher.callEvent(this.event);
-        this.dispatcher.callEvent(this.event);
 
         verify(this.plugin).setNaggable(false);
+    }
+
+    @Test
+    void namesTheAuthorsForANag() throws Exception {
+        primaryThreadWithOneRegistration();
+        namedPlugin();
+        when(this.meta.getAuthors()).thenReturn(List.of("Very very cool Author"));
+        when(this.plugin.isNaggable()).thenReturn(true);
+        doThrow(new AuthorNagException("old api")).when(this.registration).callEvent(this.event);
+
+        this.dispatcher.callEvent(this.event);
+
         verify(this.logger).error("Nag author(s): '{}' of '{}' about the following: {}", List.of("Very very cool Author"),
                 "Shop v1.0", "old api");
         verifyNoInteractions(this.failures);
+    }
+
+    @Test
+    void doesNotNagAPluginThatIsNoLongerNaggable() throws Exception {
+        primaryThreadWithOneRegistration();
+        when(this.plugin.isNaggable()).thenReturn(false);
+        doThrow(new AuthorNagException("old api")).when(this.registration).callEvent(this.event);
+
+        this.dispatcher.callEvent(this.event);
+
+        verifyNoInteractions(this.logger, this.failures);
     }
 }

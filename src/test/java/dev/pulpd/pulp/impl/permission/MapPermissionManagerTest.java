@@ -7,6 +7,7 @@ import org.bukkit.permissions.Permission;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -44,29 +45,59 @@ class MapPermissionManagerTest {
         this.manager = new MapPermissionManager(this.defaults, this.byPermission, this.byDefault);
     }
 
+    private void noDefaultFollowers() {
+        when(this.byDefault.snapshot(true)).thenReturn(Set.of());
+        when(this.byDefault.snapshot(false)).thenReturn(Set.of());
+    }
+
     @Test
     void addedPermissionIsFoundCaseInsensitively() {
+        noDefaultFollowers();
         when(this.permission.getName()).thenReturn("Plugin.Use");
+        this.manager.addPermission(this.permission);
+
+        Permission found = this.manager.getPermission("plugin.USE");
+
+        assertSame(this.permission, found);
+    }
+
+    @Test
+    void addingFilesPermissionInDefaults() {
+        noDefaultFollowers();
+        when(this.permission.getName()).thenReturn("a");
 
         this.manager.addPermission(this.permission);
 
-        assertSame(this.permission, this.manager.getPermission("plugin.USE"));
         verify(this.defaults).add(this.permission);
     }
 
     @Test
     void unknownPermissionIsNull() {
-        assertNull(this.manager.getPermission("nope"));
+        Permission found = this.manager.getPermission("nope");
+
+        assertNull(found);
     }
 
     @Test
     void addingTwiceThrows() {
+        noDefaultFollowers();
         when(this.permission.getName()).thenReturn("a");
         when(this.other.getName()).thenReturn("A");
-
         this.manager.addPermission(this.permission);
 
         assertThrows(IllegalArgumentException.class, () -> this.manager.addPermission(this.other));
+    }
+
+    @Test
+    void addPermissionsDefinesAll() {
+        noDefaultFollowers();
+        when(this.permission.getName()).thenReturn("a");
+        when(this.other.getName()).thenReturn("b");
+        this.manager.addPermissions(List.of(this.permission, this.other));
+
+        Set<Permission> defined = this.manager.getPermissions();
+
+        assertEquals(Set.of(this.permission, this.other), defined);
     }
 
     @Test
@@ -81,7 +112,7 @@ class MapPermissionManagerTest {
     }
 
     @Test
-    void addPermissionsDefinesAllAndRecalculatesOnce() {
+    void addPermissionsRecalculatesOnce() {
         when(this.permission.getName()).thenReturn("a");
         when(this.other.getName()).thenReturn("b");
         when(this.byDefault.snapshot(true)).thenReturn(Set.of(this.permissible));
@@ -89,38 +120,49 @@ class MapPermissionManagerTest {
 
         this.manager.addPermissions(List.of(this.permission, this.other));
 
-        assertEquals(Set.of(this.permission, this.other), this.manager.getPermissions());
         verify(this.permissible).recalculatePermissions();
     }
 
     @Test
     void removeByNameForgetsPermission() {
+        noDefaultFollowers();
         when(this.permission.getName()).thenReturn("a");
-
         this.manager.addPermission(this.permission);
         this.manager.removePermission("A");
 
-        assertNull(this.manager.getPermission("a"));
+        Permission found = this.manager.getPermission("a");
+
+        assertNull(found);
     }
 
     @Test
     void removeByObjectForgetsPermission() {
+        noDefaultFollowers();
         when(this.permission.getName()).thenReturn("a");
-
         this.manager.addPermission(this.permission);
         this.manager.removePermission(this.permission);
 
-        assertNull(this.manager.getPermission("a"));
+        Permission found = this.manager.getPermission("a");
+
+        assertNull(found);
     }
 
     @Test
-    void clearForgetsPermissionsAndDefaults() {
+    void clearForgetsPermissions() {
+        noDefaultFollowers();
         when(this.permission.getName()).thenReturn("a");
-
         this.manager.addPermission(this.permission);
         this.manager.clearPermissions();
 
-        assertTrue(this.manager.getPermissions().isEmpty());
+        Set<Permission> remaining = this.manager.getPermissions();
+
+        assertTrue(remaining.isEmpty());
+    }
+
+    @Test
+    void clearEmptiesDefaults() {
+        this.manager.clearPermissions();
+
         verify(this.defaults).clear();
     }
 
@@ -128,17 +170,23 @@ class MapPermissionManagerTest {
     void defaultPermissionsComeFromTheSets() {
         when(this.defaults.get(true)).thenReturn(Set.of(this.permission));
 
-        assertEquals(Set.of(this.permission), this.manager.getDefaultPermissions(true));
+        Set<Permission> found = this.manager.getDefaultPermissions(true);
+
+        assertEquals(Set.of(this.permission), found);
     }
 
     @Test
     void recalculateDefaultsRefilesDefinedPermission() {
+        noDefaultFollowers();
         when(this.permission.getName()).thenReturn("a");
-
         this.manager.addPermission(this.permission);
+
         this.manager.recalculatePermissionDefaults(this.permission);
 
-        verify(this.defaults).remove(this.permission);
+        InOrder order = inOrder(this.defaults);
+        order.verify(this.defaults).add(this.permission);
+        order.verify(this.defaults).remove(this.permission);
+        order.verify(this.defaults).add(this.permission);
     }
 
     @Test
@@ -175,7 +223,9 @@ class MapPermissionManagerTest {
     void subscriptionsAreFoundCaseInsensitively() {
         when(this.byPermission.snapshot("a.b")).thenReturn(Set.of(this.permissible));
 
-        assertEquals(Set.of(this.permissible), this.manager.getPermissionSubscriptions("A.B"));
+        Set<Permissible> found = this.manager.getPermissionSubscriptions("A.B");
+
+        assertEquals(Set.of(this.permissible), found);
     }
 
     @Test
@@ -196,6 +246,8 @@ class MapPermissionManagerTest {
     void defaultSubscriptionsAreFoundByOpFlag() {
         when(this.byDefault.snapshot(false)).thenReturn(Set.of(this.permissible));
 
-        assertEquals(Set.of(this.permissible), this.manager.getDefaultPermSubscriptions(false));
+        Set<Permissible> found = this.manager.getDefaultPermSubscriptions(false);
+
+        assertEquals(Set.of(this.permissible), found);
     }
 }

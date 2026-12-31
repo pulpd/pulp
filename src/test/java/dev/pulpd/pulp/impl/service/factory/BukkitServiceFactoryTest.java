@@ -42,7 +42,8 @@ class BukkitServiceFactoryTest {
 
     @Test
     void registeredEventWrapsTheRegistration() {
-        RegisteredServiceProvider<String> made = this.factory.provider(String.class, "x", this.plugin, ServicePriority.Low);
+        RegisteredServiceProvider<String> made =
+                new RegisteredServiceProvider<>(String.class, "x", ServicePriority.Low, this.plugin);
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
@@ -55,7 +56,8 @@ class BukkitServiceFactoryTest {
 
     @Test
     void unregisteredEventWrapsTheRegistration() {
-        RegisteredServiceProvider<String> made = this.factory.provider(String.class, "x", this.plugin, ServicePriority.Low);
+        RegisteredServiceProvider<String> made =
+                new RegisteredServiceProvider<>(String.class, "x", ServicePriority.Low, this.plugin);
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);

@@ -51,6 +51,7 @@ class HandlerListEventRegistrarTest {
 
     @BeforeEach
     void setUp() {
+        when(this.listener.toString()).thenReturn("FixtureListener");
         this.registrar = new HandlerListEventRegistrar(this.scanner, this.finder);
     }
 
