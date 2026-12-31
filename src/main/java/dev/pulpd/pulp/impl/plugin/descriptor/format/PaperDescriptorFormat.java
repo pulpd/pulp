@@ -21,10 +21,10 @@ import org.bukkit.plugin.PluginDescriptionFile;
  * Parses Paper's {@code paper-plugin.yml}.
  *
  * <p>{@code has-open-classloader} is used to determine whether plugins that did not join this
- * plugin's classpath can load its classes. Defaults to {@code false}
+ * plugin's classpath can load its classes. Defaults to {@code false}.
  *
- * @apiNote {@code bootstrapper:} and {@code loader:} are rejected until Pulp implement Paper's
- *          bootstrap and plugin loader APIs.
+ * <p>{@code bootstrapper:} and {@code loader:} are rejected until Pulp implements Paper's
+ * bootstrap and plugin loader APIs.
  */
 public final class PaperDescriptorFormat implements DescriptorFormat {
 

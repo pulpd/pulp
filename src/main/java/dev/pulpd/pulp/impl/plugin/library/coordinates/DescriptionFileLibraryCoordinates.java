@@ -6,10 +6,7 @@ import io.papermc.paper.plugin.configuration.PluginMeta;
 import org.bukkit.plugin.PluginDescriptionFile;
 
 /**
- * Reads the {@code libraries:} list of a {@code plugin.yml}
- *
- * @apiNote A {@code paper-plugin.yml} has no such list, because its libraries come from a {@code loader:}
- *          class
+ * Reads the {@code libraries:} list from a plugin's description file.
  */
 public final class DescriptionFileLibraryCoordinates implements LibraryCoordinates {
 
@@ -19,10 +16,11 @@ public final class DescriptionFileLibraryCoordinates implements LibraryCoordinat
     public DescriptionFileLibraryCoordinates() {}
 
     /**
-     * Lists the libraries of a {@code plugin.yml} plugin.
+     * Lists the libraries of a plugin that has a description file.
      *
      * @param meta the plugin's metadata
-     * @return the plugin's libraries, or an empty list if the metadata is not from a {@code plugin.yml}
+     * @return the plugin's libraries, or an empty list if the metadata is not a
+     * {@link PluginDescriptionFile}
      */
     @Override
     public List<String> of(PluginMeta meta) {

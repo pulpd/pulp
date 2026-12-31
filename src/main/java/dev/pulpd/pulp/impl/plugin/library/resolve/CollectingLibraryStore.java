@@ -7,9 +7,9 @@ import java.util.List;
 import io.papermc.paper.plugin.loader.library.LibraryStore;
 
 /**
- * Remembers the jar files that Paper's library resolve reports.
+ * Remembers the jar files that Paper's library resolver reports.
  *
- * @apiNote It is used by one resolution on one thread and then dropped.
+ * <p>Callers must use one instance for a single resolution on a single thread and then drop it.
  */
 public class CollectingLibraryStore implements LibraryStore {
 

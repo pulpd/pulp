@@ -16,7 +16,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public record ManagedPlugin(PluginCandidate candidate, PluginClassLoader loader, JavaPlugin plugin) {
 
     /**
-     * Checks that every component is present
+     * Checks that every component is present.
      *
      * @param candidate the plugin's archive and descriptor
      * @param loader the plugin's class loader

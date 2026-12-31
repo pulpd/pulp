@@ -10,7 +10,7 @@ import org.slf4j.Logger;
 import java.io.IOException;
 
 /**
- * Unregisters a plugin's class loader and closes it, which also closes its jar and libraries.
+ * Unregisters a plugin's class loader and closes it.
  */
 public final class ClosingPluginRelease implements PluginRelease {
 

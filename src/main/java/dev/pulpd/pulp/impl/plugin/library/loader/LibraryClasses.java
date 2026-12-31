@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
 public interface LibraryClasses extends Closeable {
 
     /**
-     * Finds a class in the plugin's libraries
+     * Finds a class in the plugin's libraries.
      *
      * @param name the binary name of the class
      * @return the class, or empty when no library has it

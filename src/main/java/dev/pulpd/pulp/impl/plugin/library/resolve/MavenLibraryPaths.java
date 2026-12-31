@@ -9,7 +9,7 @@ import org.eclipse.aether.artifact.DefaultArtifact;
 import org.eclipse.aether.graph.Dependency;
 
 /**
- * Downloads libraries
+ * Resolves Maven coordinates to jar files and downloads any that are missing.
  */
 public final class MavenLibraryPaths implements LibraryPaths {
 
@@ -18,7 +18,7 @@ public final class MavenLibraryPaths implements LibraryPaths {
 
     /**
      * Creates a resolver that uses the Central mirror and collects jar files in a
-     * {@link CollectingLibraryStore}
+     * {@link CollectingLibraryStore}.
      */
     public MavenLibraryPaths() {
         this(new CentralMirrorResolverFactory(), CollectingLibraryStore::new);
@@ -39,7 +39,7 @@ public final class MavenLibraryPaths implements LibraryPaths {
      * Finds the jar of every library and of every library they need, downloading what is missing.
      *
      * @param coordinates the Maven coordinates of the libraries
-     * @return the jar file, which stay where they are
+     * @return the jar files, which stay where they are
      * @throws LibraryLoadingException if a coordinate is invalid or a library cannot be downloaded
      */
     @Override

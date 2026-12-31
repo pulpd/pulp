@@ -11,9 +11,10 @@ import org.slf4j.Logger;
 /**
  * Reads a plugin's libraries, downloads them, and loads them in a class loader of their own.
  *
- * @apiNote Downloading can block on the network so this must be called before the plugin's class
- *          loader is registered and with no lock held. Plugins without libraries get the shared
- *          empty libraries without starting a download.
+ * <p>Downloading can block on the network so callers must create the libraries before the plugin's
+ * class loader is registered and with no lock held.
+ *
+ * @implNote Plugins without libraries get the shared empty libraries without starting a download.
  */
 public final class ResolvingLibraryClassesFactory implements LibraryClassesFactory {
 

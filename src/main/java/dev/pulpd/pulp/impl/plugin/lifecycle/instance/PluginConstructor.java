@@ -3,7 +3,7 @@ package dev.pulpd.pulp.impl.plugin.lifecycle.instance;
 import org.bukkit.plugin.InvalidPluginException;
 
 /**
- * Calls a class's no argument constructor, which for a plugin is its main class
+ * Calls a class's no argument constructor, which for a plugin is its main class.
  */
 @FunctionalInterface
 public interface PluginConstructor {

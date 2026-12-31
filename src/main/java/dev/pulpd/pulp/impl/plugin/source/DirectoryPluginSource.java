@@ -14,7 +14,7 @@ import dev.pulpd.pulp.impl.test.UnitTestIgnored;
 import org.slf4j.Logger;
 
 /**
- * Supplies every {@code .jar} file directly inside a folder
+ * Supplies every {@code .jar} file directly inside a folder.
  */
 public final class DirectoryPluginSource implements PluginSource {
 

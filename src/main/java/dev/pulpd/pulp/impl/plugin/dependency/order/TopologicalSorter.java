@@ -83,6 +83,14 @@ public final class TopologicalSorter implements LoadOrderSorter {
         return this.keys.of(name);
     }
 
+    /**
+     * Finds the first waiting plugin that nothing still waiting blocks.
+     *
+     * @param graph the dependency graph
+     * @param waiting the keys not yet placed
+     * @param onlyRequired whether only required dependencies block
+     * @return the key, or null when every one is blocked
+     */
     private static @Nullable String firstFree(DependencyGraph graph, Set<String> waiting, boolean onlyRequired) {
         for (String key : waiting) {
             Set<String> blockers = onlyRequired ? graph.requires(key) : graph.loadsAfter(key);
@@ -91,6 +99,14 @@ public final class TopologicalSorter implements LoadOrderSorter {
         return null;
     }
 
+    /**
+     * Finds the plugins that can never load: those in a cycle of required dependencies and those
+     * that require one of them.
+     *
+     * @param graph the dependency graph
+     * @param waiting the keys not yet placed
+     * @return the keys that cannot load
+     */
     private static Set<String> requiredCycleMembersAndDependents(DependencyGraph graph, Set<String> waiting) {
         Set<String> doomed = new LinkedHashSet<>();
         for (String key : waiting)
@@ -108,6 +124,14 @@ public final class TopologicalSorter implements LoadOrderSorter {
         return doomed;
     }
 
+    /**
+     * Checks whether a plugin's required dependencies lead back to it.
+     *
+     * @param graph the dependency graph
+     * @param start the key to check
+     * @param waiting the keys not yet placed
+     * @return true if it is part of a cycle
+     */
     private static boolean reachesItself(DependencyGraph graph, String start, Set<String> waiting) {
         Set<String> seen = new HashSet<>();
         List<String> stack = new ArrayList<>(graph.requires(start));

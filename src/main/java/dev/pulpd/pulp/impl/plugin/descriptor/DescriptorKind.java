@@ -5,12 +5,12 @@ package dev.pulpd.pulp.impl.plugin.descriptor;
  */
 public enum DescriptorKind {
     /**
-     * Declared in {@code plugin.yml} with Bukkit's rules.
+     * Declared in {@code plugin.yml}.
      */
     LEGACY,
 
     /**
-     * Declared in {@code paper-plugin.yml} with Paper's rules.
+     * Declared in {@code paper-plugin.yml}.
      */
     PAPER
 }

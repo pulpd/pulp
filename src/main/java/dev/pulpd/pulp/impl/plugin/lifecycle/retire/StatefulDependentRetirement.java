@@ -47,6 +47,12 @@ public final class StatefulDependentRetirement implements DependentRetirement {
             if (names.contains(dependent.name())) retire(dependent, gone);
     }
 
+    /**
+     * Disables an enabled dependent, or fails one that was not enabled yet.
+     *
+     * @param dependent the plugin that uses the other
+     * @param gone the plugin going away
+     */
     private void retire(ManagedPlugin dependent, ManagedPlugin gone) {
         if (isEnabled(dependent)) {
             this.logger.warn("Disabling {} because {}, which it uses, is going away", dependent.name(), gone.name());

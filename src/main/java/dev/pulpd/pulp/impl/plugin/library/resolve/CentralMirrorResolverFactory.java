@@ -8,8 +8,6 @@ import org.eclipse.aether.repository.RemoteRepository;
  *
  * @apiNote The mirror can be changed with the {@code PAPER_DEFAULT_CENTRAL_REPOSITORY} environment
  *          variable or the {@code org.bukkit.plugin.java.LibraryLoader.centralURL} system property.
- *          Paper's resolver keeps its donwloads in the {@code libraries} folder of the working
- *          directory.
  */
 public class CentralMirrorResolverFactory implements MavenLibraryResolverFactory {
 

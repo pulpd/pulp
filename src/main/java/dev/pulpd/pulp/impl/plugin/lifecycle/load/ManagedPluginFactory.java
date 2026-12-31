@@ -5,7 +5,7 @@ import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
 import org.bukkit.plugin.InvalidPluginException;
 
 /**
- * Loads one plugin: its class loader, its plugin object and its {@code onLoad}
+ * Loads one plugin: its class loader, its plugin object and its {@code onLoad}.
  */
 @FunctionalInterface
 public interface ManagedPluginFactory {

@@ -8,7 +8,7 @@ import dev.pulpd.pulp.impl.plugin.key.NameKey;
 import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
 
 /**
- * Holds which plugins much load before which built from the dependencies the plugins declare
+ * Holds which plugins much load before which, built from the dependencies the plugins declare.
  *
  * <p>Plugins are keyed by a {@link NameKey NameKey}.
  */
@@ -63,7 +63,7 @@ public final class DependencyGraph {
     }
 
     /**
-     * Lists the plugins one plugin cannot load without
+     * Lists the plugins one plugin cannot load without.
      *
      * @param key the plugin's key
      * @return the keys of its required earlier loading dependencies

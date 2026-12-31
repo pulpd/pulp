@@ -12,9 +12,9 @@ import io.papermc.paper.plugin.loader.library.LibraryLoadingException;
 /**
  * Loads libraries in a {@link URLClassLoader} over their jar files.
  *
- * @apiNote Library jars live in Maven's local repository on the default file system so each file
- *          can be turned into a URL. A library class that the parent class loader also has is
- *          taken from the parent
+ * <p>Every library jar must be a file on the default file system, so that each can be turned into a URL.
+ *
+ * @implNote A library class that the parent class loader also has is taken from the parent.
  */
 public final class UrlLibraryLoaderFactory implements LibraryLoaderFactory {
 
@@ -22,7 +22,7 @@ public final class UrlLibraryLoaderFactory implements LibraryLoaderFactory {
     private final LibraryClassesConstructor constructor;
 
     /**
-     * Creates a factory whose class loader wrap their libraries in a {@link LoaderLibraryClasses}.
+     * Creates a factory whose class loaders wrap their libraries in a {@link LoaderLibraryClasses}.
      *
      * @param parent the parent of every library class loader (normally the
      *               {@code FilteringClassLoader}).

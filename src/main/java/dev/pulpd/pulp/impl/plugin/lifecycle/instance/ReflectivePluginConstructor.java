@@ -5,8 +5,7 @@ import org.bukkit.plugin.InvalidPluginException;
 import java.lang.reflect.InvocationTargetException;
 
 /**
- * Constructs a plugin by reflection. This is the only place in the lifecycle that relies on
- * reflection.
+ * Constructs a plugin by reflection.
  */
 public final class ReflectivePluginConstructor implements PluginConstructor {
 

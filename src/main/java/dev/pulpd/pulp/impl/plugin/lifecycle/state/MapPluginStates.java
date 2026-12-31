@@ -7,6 +7,9 @@ import dev.pulpd.pulp.impl.plugin.key.LowerCaseNameKey;
 import dev.pulpd.pulp.impl.plugin.key.NameKey;
 import dev.pulpd.pulp.impl.test.UnitTestIgnored;
 
+/**
+ * Remembers the state of each plugin in a concurrent map keyed by plugin name.
+ */
 public final class MapPluginStates implements PluginStates {
 
     private final Map<String, PluginState> states = new ConcurrentHashMap<>();

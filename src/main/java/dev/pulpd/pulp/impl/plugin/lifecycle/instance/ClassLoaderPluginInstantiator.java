@@ -6,7 +6,7 @@ import org.bukkit.plugin.InvalidPluginException;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
- * Loads a plugin's main class through the plugin's own class loader
+ * Loads a plugin's main class through the plugin's own class loader.
  */
 public final class ClassLoaderPluginInstantiator implements PluginInstantiator {
 
@@ -15,7 +15,7 @@ public final class ClassLoaderPluginInstantiator implements PluginInstantiator {
     private final PluginConstructor constructor;
 
     /**
-     * Creates an instantiator that constructs plugins by reflection
+     * Creates an instantiator that constructs plugins by reflection.
      */
     @UnitTestIgnored(reason = "only wires the default dependencies")
     public ClassLoaderPluginInstantiator() {

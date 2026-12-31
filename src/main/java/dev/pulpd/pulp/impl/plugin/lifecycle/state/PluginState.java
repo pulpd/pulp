@@ -1,7 +1,7 @@
 package dev.pulpd.pulp.impl.plugin.lifecycle.state;
 
 /**
- * Where a plugin is in its life on the server
+ * Where a plugin is in its life on the server.
  */
 public enum PluginState {
 

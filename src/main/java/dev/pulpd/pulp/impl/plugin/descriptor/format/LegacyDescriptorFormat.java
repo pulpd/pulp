@@ -13,7 +13,7 @@ import org.bukkit.plugin.InvalidDescriptionException;
 import org.bukkit.plugin.PluginDescriptionFile;
 
 /**
- * Parses Bukkit's {@code plugin.yml} with Paper API's own {@link PluginDescriptionFile}
+ * Parses Bukkit's {@code plugin.yml} with Paper API's own {@link PluginDescriptionFile}.
  */
 public final class LegacyDescriptorFormat implements DescriptorFormat {
 

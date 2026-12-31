@@ -3,7 +3,7 @@ package dev.pulpd.pulp.impl.plugin.descriptor;
 import org.bukkit.plugin.InvalidDescriptionException;
 
 /**
- * Parses one descriptor file format, such as {@code plugin.yml}, into a {@link Descriptor}
+ * Parses one descriptor file format, such as {@code plugin.yml}, into a {@link Descriptor}.
  */
 public interface DescriptorFormat {
 

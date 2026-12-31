@@ -14,7 +14,7 @@ import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
 import dev.pulpd.pulp.impl.test.UnitTestIgnored;
 
 /**
- * Finds the plugins whose required dependencies are absent
+ * Finds the plugins whose required dependencies are absent.
  */
 public final class MissingDependencyCheck {
 

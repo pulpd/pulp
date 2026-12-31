@@ -26,7 +26,7 @@ public final class DeclaredDependencyGraphFactory implements DependencyGraphFact
     private final DependencyGraph.Assembler graphs;
 
     /**
-     * Creates the factory with lowercase name keys
+     * Creates the factory with lowercase name keys.
      */
     @UnitTestIgnored(reason = "only wires the default dependencies")
     public DeclaredDependencyGraphFactory() {
