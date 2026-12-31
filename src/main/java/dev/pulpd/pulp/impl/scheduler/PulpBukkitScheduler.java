@@ -118,7 +118,7 @@ public final class PulpBukkitScheduler implements BukkitScheduler {
 
     @Override
     public boolean isCurrentlyRunning(int taskId) {
-        return this.workers.isRunning(taskId);
+        return this.ticks.isRunning(taskId) || this.workers.isRunning(taskId);
     }
 
     @Override

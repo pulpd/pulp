@@ -32,6 +32,7 @@ public final class TickScheduler {
     private final TaskRunner runner;
     private final AsyncWorkers workers;
     private final AtomicLong currentTick = new AtomicLong();
+    private volatile PulpTask running;
 
     /**
      * Creates a scheduler at tick 0.
@@ -83,6 +84,18 @@ public final class TickScheduler {
     }
 
     /**
+     * Tells whether the ticking thread is running a synchronous task right now. May be called from
+     * any thread.
+     *
+     * @param taskId the id of the task
+     * @return true while that task runs
+     */
+    public boolean isRunning(int taskId) {
+        PulpTask current = this.running;
+        return current != null && current.getTaskId() == taskId;
+    }
+
+    /**
      * Runs one due task, then queues it again if it repeats or forgets it. An asynchronous task
      * that runs once is not forgotten here after it is handed to the workers.
      *
@@ -99,8 +112,17 @@ public final class TickScheduler {
     }
 
     private void dispatch(PulpTask task) {
-        if (task.isSync()) this.runner.run(task);
+        if (task.isSync()) runNow(task);
         else this.workers.execute(task);
+    }
+
+    private void runNow(PulpTask task) {
+        this.running = task;
+        try {
+            this.runner.run(task);
+        } finally {
+            this.running = null;
+        }
     }
 
     private static long normalise(long period) {

@@ -371,8 +371,18 @@ class PulpBukkitSchedulerTest {
     }
 
     @Test
-    void runningQuestionsAreAnsweredByTheWorkers() {
+    void taskRunningOnAWorkerIsCurrentlyRunning() {
+        when(this.ticks.isRunning(3)).thenReturn(false);
         when(this.workers.isRunning(3)).thenReturn(true);
+
+        boolean running = this.scheduler.isCurrentlyRunning(3);
+
+        assertTrue(running);
+    }
+
+    @Test
+    void taskRunningOnTheTickingThreadIsCurrentlyRunning() {
+        when(this.ticks.isRunning(3)).thenReturn(true);
 
         boolean running = this.scheduler.isCurrentlyRunning(3);
 

@@ -15,10 +15,11 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -73,6 +74,15 @@ class TickSchedulerTest {
     }
 
     @Test
+    void scheduleQueuesTheNewTask() {
+        accepts(3, PulpTask.NO_REPEATING);
+
+        this.scheduler.schedule(this.plugin, this.job, true, 3, PulpTask.NO_REPEATING);
+
+        verify(this.queue).add(this.task);
+    }
+
+    @Test
     void delayCountsFromTheCurrentTick() {
         when(this.queue.pollDue(1)).thenReturn(null);
         accepts(4, PulpTask.NO_REPEATING);
@@ -88,15 +98,6 @@ class TickSchedulerTest {
         accepts(0, PulpTask.NO_REPEATING);
 
         this.scheduler.schedule(this.plugin, this.job, true, -5, PulpTask.NO_REPEATING);
-
-        verify(this.queue).add(this.task);
-    }
-
-    @Test
-    void scheduleQueuesTheNewTask() {
-        accepts(3, PulpTask.NO_REPEATING);
-
-        this.scheduler.schedule(this.plugin, this.job, true, 3, PulpTask.NO_REPEATING);
 
         verify(this.queue).add(this.task);
     }
@@ -183,6 +184,18 @@ class TickSchedulerTest {
     }
 
     @Test
+    void repeatingAsynchronousTaskIsRescheduled() {
+        dueOnFirstTick(true);
+        when(this.task.isSync()).thenReturn(false);
+        when(this.task.repeats()).thenReturn(true);
+        when(this.task.isCancelled()).thenReturn(false);
+
+        this.scheduler.tick();
+
+        verify(this.queue).reschedule(this.task);
+    }
+
+    @Test
     void asynchronousTaskIsAcceptedWhenScheduled() {
         when(this.plugin.isEnabled()).thenReturn(true);
         when(this.tasks.create(this.plugin, this.job, false, 0, PulpTask.NO_REPEATING)).thenReturn(this.task);
@@ -203,18 +216,6 @@ class TickSchedulerTest {
 
         verify(this.queue, never()).reschedule(this.task);
         verify(this.queue).forget(this.task);
-    }
-
-    @Test
-    void repeatingAsynchronousTaskIsRescheduled() {
-        dueOnFirstTick(true);
-        when(this.task.isSync()).thenReturn(false);
-        when(this.task.repeats()).thenReturn(true);
-        when(this.task.isCancelled()).thenReturn(false);
-
-        this.scheduler.tick();
-
-        verify(this.queue).reschedule(this.task);
     }
 
     @Test
@@ -273,5 +274,40 @@ class TickSchedulerTest {
         order.verify(this.runner).run(this.task);
         order.verify(this.queue).drain();
         order.verify(this.queue).pollDue(1);
+    }
+
+    @Test
+    void synchronousTaskIsRunningOnlyByItsOwnIdWhileItRuns() {
+        List<Boolean> running = new ArrayList<>();
+        dueOnFirstTick(true);
+        when(this.task.isSync()).thenReturn(true);
+        when(this.task.repeats()).thenReturn(false);
+        when(this.task.getTaskId()).thenReturn(3);
+        doAnswer(_ -> {
+            running.add(this.scheduler.isRunning(3));
+            running.add(this.scheduler.isRunning(4));
+            return null;
+        }).when(this.runner).run(this.task);
+
+        this.scheduler.tick();
+
+        assertEquals(List.of(true, false), running);
+    }
+
+    @Test
+    void synchronousTaskIsNoLongerRunningOnceItsRunEnds() {
+        dueOnFirstTick(true);
+        when(this.task.isSync()).thenReturn(true);
+        when(this.task.repeats()).thenReturn(false);
+        when(this.task.getTaskId()).thenReturn(3);
+        doAnswer(_ -> {
+            this.scheduler.isRunning(3);
+            return null;
+        }).when(this.runner).run(this.task);
+        this.scheduler.tick();
+
+        boolean running = this.scheduler.isRunning(3);
+
+        assertFalse(running);
     }
 }
