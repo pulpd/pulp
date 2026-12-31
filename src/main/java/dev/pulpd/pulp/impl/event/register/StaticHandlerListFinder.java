@@ -31,6 +31,13 @@ public final class StaticHandlerListFinder implements HandlerListFinder {
         }
     }
 
+    /**
+     * Finds the event class, the given one or a parent, that declares the static handler list.
+     *
+     * @param clazz the event class to start from
+     * @return the class that declares {@code getHandlerList}
+     * @throws IllegalPluginAccessException if no class up to Event declares a handler list
+     */
     private Class<? extends Event> ownerOf(Class<? extends Event> clazz) {
         Class<? extends Event> type = clazz;
         while (!declares(type)) {

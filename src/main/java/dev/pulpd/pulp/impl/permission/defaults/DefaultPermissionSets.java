@@ -5,6 +5,10 @@ import org.bukkit.permissions.Permission;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Keeps the permissions that a player gets by default, one set for operators and one for everyone
+ * else.
+ */
 public final class DefaultPermissionSets {
 
     private final Set<Permission> operators = ConcurrentHashMap.newKeySet();

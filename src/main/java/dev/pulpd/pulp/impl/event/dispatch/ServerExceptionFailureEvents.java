@@ -6,7 +6,7 @@ import org.bukkit.event.Event;
 import org.bukkit.plugin.RegisteredListener;
 
 /**
- * Reports a failed listener as Paper's {@link ServerExceptionEvent}
+ * Reports a failed listener as a {@link ServerExceptionEvent}.
  */
 public final class ServerExceptionFailureEvents implements FailureEvents {
 

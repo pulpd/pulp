@@ -17,6 +17,9 @@ public final class ServiceStore {
 
     private final Map<Class<?>, List<RegisteredServiceProvider<?>>> providers = new ConcurrentHashMap<>();
 
+    /**
+     * Creates an empty store.
+     */
     public ServiceStore() {}
 
     /**
@@ -94,6 +97,13 @@ public final class ServiceStore {
         return Set.copyOf(this.providers.keySet());
     }
 
+    /**
+     * Removes the matching registrations of one service type.
+     *
+     * @param type the service type
+     * @param filter which registrations to remove
+     * @param removed receives the removed registrations
+     */
     private void removeFrom(Class<?> type, Predicate<RegisteredServiceProvider<?>> filter,
                             List<RegisteredServiceProvider<?>> removed) {
         this.providers.computeIfPresent(type, (key, current) -> {

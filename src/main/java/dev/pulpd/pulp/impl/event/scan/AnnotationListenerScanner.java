@@ -18,7 +18,7 @@ import java.util.Set;
  * Finds the methods of a listener that carry {@link EventHandler}.
  *
  * <p>Bridge and synthetic methods are skipped so an event is not handled twice and methods with
- * bad signatures are logged and skipped
+ * bad signatures are logged and skipped.
  */
 public final class AnnotationListenerScanner implements ListenerScanner {
 

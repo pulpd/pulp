@@ -50,6 +50,13 @@ public final class HandlerListEventDispatcher implements EventDispatcher {
             throw new IllegalStateException(event.getEventName() + " may only be triggered synchronously");
     }
 
+    /**
+     * Hands the event to one listener and logs a failure so that the other listeners still get the
+     * event.
+     *
+     * @param event the event
+     * @param registration the listener to call
+     */
     private void deliver(Event event, RegisteredListener registration) {
         try {
             registration.callEvent(event);
