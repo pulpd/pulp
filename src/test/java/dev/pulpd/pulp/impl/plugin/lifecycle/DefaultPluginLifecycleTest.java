@@ -381,4 +381,65 @@ class DefaultPluginLifecycleTest {
 
         assertTrue(found.isEmpty());
     }
+
+    @Test
+    void returnsThePluginItLoadedOnItsOwn() throws Exception {
+        ManagedPlugin demo = ManagedPlugins.managed("Demo");
+        NameKeys.lowerCase(this.keys);
+        when(this.factory.create(demo.candidate())).thenReturn(demo);
+
+        JavaPlugin loaded = this.lifecycle.load(demo.candidate());
+
+        assertSame(demo.plugin(), loaded);
+    }
+
+    @Test
+    void knowsAPluginItLoaded() throws Exception {
+        loaded(ManagedPlugins.managed("Demo"));
+
+        boolean known = this.lifecycle.isKnown("demo");
+
+        assertTrue(known);
+    }
+
+    @Test
+    void doesNotKnowAPluginItNeverLoaded() {
+        NameKeys.lowerCase(this.keys);
+
+        boolean known = this.lifecycle.isKnown("Demo");
+
+        assertFalse(known);
+    }
+
+    @Test
+    void listsAnEnabledPluginAsLive() throws Exception {
+        ManagedPlugin demo = ManagedPlugins.managed("Demo");
+        loaded(demo);
+        when(this.states.of(demo)).thenReturn(PluginState.ENABLED);
+
+        List<PluginCandidate> live = this.lifecycle.live();
+
+        assertEquals(List.of(demo.candidate()), live);
+    }
+
+    @Test
+    void leavesADisabledPluginOutOfTheLiveOnes() throws Exception {
+        ManagedPlugin demo = ManagedPlugins.managed("Demo");
+        loaded(demo);
+        when(this.states.of(demo)).thenReturn(PluginState.DISABLED);
+
+        List<PluginCandidate> live = this.lifecycle.live();
+
+        assertEquals(List.of(), live);
+    }
+
+    @Test
+    void doesNotLoadAgainAPluginThatIsAlreadyKnown() throws Exception {
+        ManagedPlugin demo = ManagedPlugins.managed("Demo");
+        loaded(demo);
+
+        this.lifecycle.loadAll();
+
+        verify(this.factory).create(demo.candidate());
+    }
 }

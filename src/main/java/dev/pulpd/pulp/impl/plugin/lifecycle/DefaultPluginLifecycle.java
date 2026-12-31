@@ -39,7 +39,7 @@ public final class DefaultPluginLifecycle implements PluginLifecycle {
     private final DependentRetirement retirement;
     private final NameKey keys;
     private final Logger logger;
-    private final Map<String, ManagedPlugin> plugins = new LinkedHashMap<>();
+    private volatile Map<String, ManagedPlugin> plugins = new LinkedHashMap<>();
 
     /**
      * Creates a lifecycle.
@@ -79,7 +79,25 @@ public final class DefaultPluginLifecycle implements PluginLifecycle {
             this.logger.error("Could not load {}: {}", failure.plugin(), failure.reason());
         Set<String> skipped = new HashSet<>();
         for (PluginCandidate candidate : sorted.order())
-            if (!skipped.contains(this.keys.of(candidate.name()))) load(candidate, sorted.order(), skipped);
+            if (!skipped.contains(this.keys.of(candidate.name())) && !isKnown(candidate.name()))
+                loadFound(candidate, sorted.order(), skipped);
+    }
+
+    @Override
+    public JavaPlugin load(PluginCandidate candidate) throws InvalidPluginException {
+        ManagedPlugin plugin = this.factory.create(candidate);
+        add(plugin);
+        return plugin.plugin();
+    }
+
+    @Override
+    public boolean isKnown(String name) {
+        return this.plugins.containsKey(this.keys.of(name));
+    }
+
+    @Override
+    public List<PluginCandidate> live() {
+        return this.plugins.values().stream().filter(this::isLive).map(ManagedPlugin::candidate).toList();
     }
 
     @Override
@@ -130,9 +148,9 @@ public final class DefaultPluginLifecycle implements PluginLifecycle {
         return this.states.of(plugin) != PluginState.FAILED;
     }
 
-    private void load(PluginCandidate candidate, List<PluginCandidate> all, Set<String> skipped) {
+    private void loadFound(PluginCandidate candidate, List<PluginCandidate> all, Set<String> skipped) {
         try {
-            this.plugins.put(this.keys.of(candidate.name()), this.factory.create(candidate));
+            load(candidate);
         } catch (InvalidPluginException | RuntimeException | LinkageError e) {
             this.logger.error("Could not load {}", candidate.name(), e);
             for (String dependent : this.dependents.find(candidate, all, List.of()))
@@ -140,6 +158,12 @@ public final class DefaultPluginLifecycle implements PluginLifecycle {
                     this.logger.error("Could not load {}: it requires {}, which could not be loaded", dependent,
                             candidate.name());
         }
+    }
+
+    private void add(ManagedPlugin plugin) {
+        Map<String, ManagedPlugin> next = new LinkedHashMap<>(this.plugins);
+        next.put(this.keys.of(plugin.candidate().name()), plugin);
+        this.plugins = next;
     }
 
     private void enableAt(PluginLoadOrder order) {

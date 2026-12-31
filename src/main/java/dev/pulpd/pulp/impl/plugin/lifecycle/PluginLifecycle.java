@@ -1,5 +1,7 @@
 package dev.pulpd.pulp.impl.plugin.lifecycle;
 
+import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
+import org.bukkit.plugin.InvalidPluginException;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
@@ -8,7 +10,8 @@ import java.util.Optional;
 /**
  * Loads, enables and disables the plugins on a server in dependency order.
  *
- * <p>Callers must call every method from the server thread
+ * <p>Callers must call every method from the server thread, except for {@code plugins},
+ * {@code plugin}, {@code isKnown} and {@code live}, which may be called from any thread.
  */
 public interface PluginLifecycle {
 
@@ -18,6 +21,36 @@ public interface PluginLifecycle {
      * <p>Failed plugins are logged and left out and so are the plugins that require it.
      */
     void loadAll();
+
+    /**
+     * Loads one plugin without enabling it.
+     *
+     * <p>Callers must first check that the name is not already known and that every plugin it
+     * requires is live. Anything the plugin throws while it is constructed or loaded is passed on,
+     * including errors, so callers must handle it.
+     *
+     * @param candidate the plugin to load
+     * @return the loaded plugin
+     * @throws InvalidPluginException if the plugin cannot be constructed
+     */
+    JavaPlugin load(PluginCandidate candidate) throws InvalidPluginException;
+
+    /**
+     * Tells whether a plugin with this name has been loaded, ignoring case, including one that
+     * later failed or was disabled.
+     *
+     * @param name the plugin's name
+     * @return whether the name is taken
+     */
+    boolean isKnown(String name);
+
+    /**
+     * Lists the plugins that are loaded or enabled, in load order.
+     *
+     * @return a snapshot of their candidates
+     */
+    List<PluginCandidate> live();
+
 
     /**
      * Enables the loaded plugins that load at {@code STARTUP}, in load order.
