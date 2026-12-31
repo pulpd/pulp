@@ -34,7 +34,11 @@ public final class WeakSubscriptions<K> {
      * @param permissible the follower to add
      */
     public void subscribe(K key, Permissible permissible) {
-        this.subscribers.computeIfAbsent(key, k -> this.weakSets.get()).add(permissible);
+        this.subscribers.compute(key, (k, set) -> {
+            Set<Permissible> followers = set == null ? this.weakSets.get() : set;
+            followers.add(permissible);
+            return followers;
+        });
     }
 
     /**
