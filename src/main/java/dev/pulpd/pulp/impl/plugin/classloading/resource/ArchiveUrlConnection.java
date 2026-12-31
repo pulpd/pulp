@@ -12,16 +12,15 @@ import dev.pulpd.pulp.impl.plugin.source.PluginArchive;
 /**
  * Reads the file a plugin archive URL names straight from the archive.
  *
- * @apiNote Nothing is cached and no {@code JarFile} is opened, so a jar is never locked by
- *          one of these URLs. Jars on the default file system get {@code jar:} URLs instead,
- *          which the JDK does cache.
+ * @implNote Nothing is cached and no {@code JarFile} is opened, so a jar is never locked by one of
+ *           these URLs.
  */
 public final class ArchiveUrlConnection extends URLConnection {
 
     private final PluginArchive archive;
 
     /**
-     * Creates a connection to one file in an archive
+     * Creates a connection to one file in an archive.
      *
      * @param url     the file's URL; its path is the file's percent-encoded path inside the archive
      *                with a leading slash

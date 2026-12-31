@@ -14,8 +14,9 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>A class or file the {@link ParentClassFilter} denies is reported as not found.
  *
- * @apiNote Resource paths are turned into names with slashes as dots, so {@code dev/pulpd/pulp/impl/X.class} is
- *          judged in the same way as {@code dev.pulpd.pulp.impl.X.class} by the same prefix rules as classes.
+ * @implNote Resource paths are turned into names by reading each slash as a dot, so
+ *           {@code dev/pulpd/pulp/impl/X.class} is judged by the same prefix rules as
+ *           {@code dev.pulpd.pulp.impl.X.class}.
  */
 public final class FilteringClassLoader extends ClassLoader {
 
@@ -26,7 +27,7 @@ public final class FilteringClassLoader extends ClassLoader {
     private final ParentClassFilter filter;
 
     /**
-     * Creates a loader with Pulp's rules
+     * Creates a loader with Pulp's rules.
      *
      * @param loader the parent class loader
      */
@@ -36,7 +37,7 @@ public final class FilteringClassLoader extends ClassLoader {
     }
 
     /**
-     * Creates a loader with every dependency injected
+     * Creates a loader with every dependency injected.
      *
      * @param loader the parent class loader
      * @param filter decides which classes and files plugins may see

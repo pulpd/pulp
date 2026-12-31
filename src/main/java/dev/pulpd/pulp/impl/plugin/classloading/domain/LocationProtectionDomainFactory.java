@@ -12,9 +12,10 @@ import org.jspecify.annotations.Nullable;
 /**
  * Gives a plugin's classes a code source that points at the plugin's jar.
  *
- * @apiNote Plugins read it with {@code getProtectionDomain().getCodeSource().getLocation()}
- *          to find their own jar. A jar on a file system with no URL handler will get a code
- *          source with no location.
+ * <p>A jar on a file system with no URL handler gets a code source with no location.
+ *
+ * @apiNote Plugins read the location with {@code getProtectionDomain().getCodeSource().getLocation()}
+ *          to find their own jar.
  */
 public final class LocationProtectionDomainFactory implements ProtectionDomainFactory {
 

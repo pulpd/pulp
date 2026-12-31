@@ -3,9 +3,8 @@ package dev.pulpd.pulp.impl.plugin.classloading.filter;
 /**
  * Hides Pulp's own classes from plugins except for the public plugin API.
  *
- * @apiNote The rules apply to the parent class loader only, so a plugin that ships its
- *          own classes under {@code dev.pulpd.} (even if bad practice) still loads them
- *          from its jar.
+ * <p>The rules apply to the parent class loader only, so a plugin that ships its own classes under
+ * {@code dev.pulpd.} (even if that is bad practice) still loads them from its jar.
  */
 public final class PulpClassFilter implements ParentClassFilter {
 

@@ -4,7 +4,7 @@ import dev.pulpd.pulp.impl.plugin.classloading.search.FinderSearcher;
 import dev.pulpd.pulp.impl.plugin.classloading.visibility.LoaderRegistry;
 
 /**
- * Constructs a {@link GlobalClassLookup}
+ * Constructs a {@link GlobalClassLookup}.
  */
 @FunctionalInterface
 public interface GlobalClassLookupConstructor {

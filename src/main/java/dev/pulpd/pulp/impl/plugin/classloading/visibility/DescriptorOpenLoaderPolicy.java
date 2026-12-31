@@ -5,8 +5,8 @@ import dev.pulpd.pulp.impl.plugin.descriptor.Descriptor;
 /**
  * Opens a plugin's class loader when its descriptor says to.
  *
- * @apiNote {@code plugin.yml} plugins are always open. {@code paper-plugin.yml} plugins are
- *          only open with {@code has-open-classloader: true}
+ * <p>{@code plugin.yml} plugins are always open. {@code paper-plugin.yml} plugins are only open
+ * with {@code has-open-classloader: true}
  */
 public final class DescriptorOpenLoaderPolicy implements OpenLoaderPolicy {
 

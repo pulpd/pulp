@@ -7,7 +7,7 @@ import java.util.jar.Manifest;
 import dev.pulpd.pulp.impl.plugin.source.PluginArchive;
 
 /**
- * Reads package details from the main section of an archive's manifest
+ * Reads package details from the main section of an archive's manifest.
  */
 public final class ManifestPackageAttributesReader implements PackageAttributesReader {
 

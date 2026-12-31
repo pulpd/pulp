@@ -13,11 +13,10 @@ import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
 import dev.pulpd.pulp.impl.test.UnitTestIgnored;
 
 /**
- * Adds every class loader another factory creates to the {@link LoaderRegistry}
+ * Adds every class loader another factory creates to the {@link LoaderRegistry}.
  *
- * @apiNote Nothing removes a loader from the registry here. The lifecycle step calls
- *          {@link LoaderRegistry#unregister(String)} when it disables a plugin, then closes the
- *          loader.
+ * <p>Nothing removes a loader from the registry here. Callers must call
+ * {@link LoaderRegistry#unregister(String)} for a plugin before they close its loader.
  */
 public final class RegisteringPluginClassLoaderFactory implements PluginClassLoaderFactory {
 
@@ -38,10 +37,11 @@ public final class RegisteringPluginClassLoaderFactory implements PluginClassLoa
     }
 
     /**
-     * Creates a factory with every dependency injected
+     * Creates a factory with every dependency injected.
+     *
      * @param delegate creates the class loaders
      * @param registry where each new class loader is registered
-     * @param openPolicy decided which plugins every plugin may see
+     * @param openPolicy decides which plugins every plugin may see
      * @param keys turns plugin names into registry keys
      */
     RegisteringPluginClassLoaderFactory(PluginClassLoaderFactory delegate, LoaderRegistry registry,

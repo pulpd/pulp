@@ -6,7 +6,7 @@ import dev.pulpd.pulp.impl.plugin.classloading.search.FinderSearcher;
 import dev.pulpd.pulp.impl.plugin.classloading.visibility.LoaderRegistry;
 
 /**
- * Constructs a {@link JoinedClassLookup}
+ * Constructs a {@link JoinedClassLookup}.
  */
 @FunctionalInterface
 public interface JoinedClassLookupConstructor {

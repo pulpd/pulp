@@ -18,7 +18,8 @@ public final class KindClassLookupFactory implements ClassLookupFactory {
     private final Map<DescriptorKind, ClassLookupFactory> byKind;
 
     /**
-     * Creates the factory with Paper's rules.
+     * Creates the factory with a global lookup for {@code plugin.yml} plugins and a joined
+     * dependency lookup for {@code paper-plugin.yml} plugins.
      *
      * @param registry the plugins that have a class loader
      * @param searcher asks plugins one after another

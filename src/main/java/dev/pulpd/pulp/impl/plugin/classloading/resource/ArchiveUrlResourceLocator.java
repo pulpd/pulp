@@ -12,8 +12,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Builds {@code pulp-archive:} URLs for files in a plugin archive.
  *
- * @apiNote The URLs carry their own handler so that they work for jars on any file system and
- *          need no registered protocol. The file name is percent-encoded in the URL's path.
+ * @implNote The URLs carry their own handler so that they work for jars on any file system and
+ *           need no registered protocol. The file name is percent-encoded in the URL's path.
  */
 public final class ArchiveUrlResourceLocator implements ResourceLocator {
 

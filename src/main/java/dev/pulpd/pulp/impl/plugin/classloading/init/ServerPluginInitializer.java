@@ -15,8 +15,10 @@ import org.bukkit.plugin.java.JavaPlugin;
  * Initialises a plugin with the server, a data folder under the server's plugins folder, its jar
  * and a logger that writes to SLF4J.
  *
- * @apiNote Bukkit's API takes a {@link java.io.File}, so the data folder and the jar are converted
- *          with {@code Path.toFile()}, which fails on a non-default file system.
+ * <p>Callers must only use plugins and folders on the default file system.
+ *
+ * @implNote Bukkit's API takes a {@link java.io.File}, so the data folder and the jar are
+ *           converted with {@code Path.toFile()}, which fails on a non-default file system.
  */
 public final class ServerPluginInitializer implements PluginInitializer {
 

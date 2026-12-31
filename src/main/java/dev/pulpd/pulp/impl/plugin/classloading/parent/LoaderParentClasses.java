@@ -19,7 +19,7 @@ public final class LoaderParentClasses implements ParentClasses {
     }
 
     /**
-     * Finds a class in the parent class loader
+     * Finds a class in the parent class loader.
      *
      * @param name the binary name of the class
      * @return the class, or empty when the parent does not have it

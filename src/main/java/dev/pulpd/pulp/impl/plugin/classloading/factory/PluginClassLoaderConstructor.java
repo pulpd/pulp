@@ -9,7 +9,7 @@ import dev.pulpd.pulp.impl.plugin.library.loader.LibraryClasses;
 import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
 
 /**
- * Constructs a {@link PluginClassLoader}
+ * Constructs a {@link PluginClassLoader}.
  */
 @FunctionalInterface
 public interface PluginClassLoaderConstructor {

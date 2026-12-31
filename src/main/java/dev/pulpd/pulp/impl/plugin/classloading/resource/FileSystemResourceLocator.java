@@ -10,8 +10,8 @@ import org.jspecify.annotations.Nullable;
  * Gives a file a {@code jar:} URL when its archive is on the default file system and an archive
  * URL otherwise.
  *
- * @apiNote Plugins on a normal disk see the same URLs as on Paper, while archives on other file
- *          systems (which cannot have a {@code jar:} URL) still work.
+ * <p>Archives on other file systems cannot have a {@code jar:} URL so they get an archive URL and
+ * still work.
  */
 public final class FileSystemResourceLocator implements ResourceLocator {
 
@@ -28,7 +28,7 @@ public final class FileSystemResourceLocator implements ResourceLocator {
     }
 
     /**
-     * Creates a locator from its dependencies/
+     * Creates a locator from its dependencies.
      *
      * @param disk tells whether an archive is on the default file system
      * @param onDisk builds the URL of a file in an archive on the default file system

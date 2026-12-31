@@ -5,7 +5,7 @@ import java.nio.file.FileSystems;
 import dev.pulpd.pulp.impl.plugin.source.PluginArchive;
 
 /**
- * Compares an archive's file system with the JDK's default
+ * Compares an archive's file system with the JDK's default.
  */
 public final class DefaultFileSystemArchiveCheck implements ArchiveDiskCheck {
 

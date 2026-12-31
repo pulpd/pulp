@@ -9,7 +9,7 @@ import dev.pulpd.pulp.impl.plugin.classloading.visibility.OwnClassFinder;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Looks for a class in every open plugin except for the one asking
+ * Looks for a class in every open plugin except for the one asking.
  */
 public final class GlobalClassLookup implements ClassLookup {
 

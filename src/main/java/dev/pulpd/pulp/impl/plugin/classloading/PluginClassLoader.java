@@ -40,10 +40,10 @@ import org.jspecify.annotations.Nullable;
  *     <li>Other plugins through the {@link ClassLookup}</li>
  * </ol>
  *
- * @apiNote It is a {@link ConfiguredPluginClassLoader} as Paper's {@link JavaPlugin} constructor refuses
- *          any other class loader. It extends {@link URLClassLoader} as Paper's own plugin class loader
- *          does, as plugins test for it and call {@code getURLs()} to find their jar. Classes and files
- *          are still found through the archive so the URL list is only informational.
+ * @implNote It is a {@link ConfiguredPluginClassLoader} as Paper's {@link JavaPlugin} constructor
+ *           refuses any other class loader. It extends {@link URLClassLoader} as plugins test for
+ *           it and call {@code getURLs()} to find their jar. Classes and files are still found
+ *           through the archive so the URL list is only informational.
  */
 public final class PluginClassLoader extends URLClassLoader implements OwnClassFinder, ConfiguredPluginClassLoader, Closeable {
 
@@ -195,7 +195,7 @@ public final class PluginClassLoader extends URLClassLoader implements OwnClassF
 
     /**
      * Hands the loader the plugin instance it loaded and initialises that plugin. Called by
-     * {@code JavaPlugin}'s constructor
+     * {@code JavaPlugin}'s constructor.
      *
      * @param plugin the plugin that was just constructed
      * @throws IllegalStateException if a plugin was already handed over
@@ -207,9 +207,9 @@ public final class PluginClassLoader extends URLClassLoader implements OwnClassF
     }
 
     /**
-     * Gives the group of class loader this one belongs to.
+     * Gives the class loader group this one belongs to.
      *
-     * @return always {@code null} as Pulp has no class loaded groups
+     * @return always {@code null} as Pulp has no class loader groups
      */
     @Override
     public @Nullable PluginClassLoaderGroup getGroup() {

@@ -11,10 +11,12 @@ import org.jspecify.annotations.Nullable;
 /**
  * Turns a file in a plugin archive into a standard {@code jar:} URL.
  *
- * @apiNote Only a jar on the default file system can have such a URL. The JDK opens these URLs
- *          itself and keeps the jar open in its own cache, which can lock the file on Windows.
- *          The URL breaks if the jar's folder has a {@code !} in its path. A name that starts
- *          with a slash is not a file in a jar, so it has no URL.
+ * <p>Callers must only pass archives on the default file system, in folders with no {@code !} in
+ * their path, as the URL of any other archive does not work. A name that starts with a slash is
+ * not a file in a jar, so it has no URL.
+ *
+ * @implNote The JDK opens these URLs itself and keeps the jar open in its own cache, which can
+ *           lock the file on Windows.
  */
 public final class JarUrlResourceLocator implements ResourceLocator {
 

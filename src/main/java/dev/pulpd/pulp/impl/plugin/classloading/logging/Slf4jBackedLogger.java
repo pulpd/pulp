@@ -24,7 +24,7 @@ import dev.pulpd.pulp.impl.test.UnitTestIgnored;
  *     <li>{@code Level.OFF} never logs</li>
  * </ul>
  *
- * @apiNote Whether a message is logger is decided by SLF4J, not by the level set on this logger.
+ * <p>Whether a message is logger is decided by SLF4J, not by the level set on this logger.
  */
 public final class Slf4jBackedLogger extends Logger {
 

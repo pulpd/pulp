@@ -10,8 +10,8 @@ import org.slf4j.Logger;
 /**
  * Asks plugins for a class and logs a plugin that fails instead of letting the failure reach the asker.
  *
- * @apiNote A plugin fails when its jar is closed or unreadable. The search continues with the next plugin.
- *          Other errors, such as a corrupt class are NOT caught.
+ * <p>A plugin fails when its jar is closed or unreadable; the search continues with the next
+ * plugin. Other errors, such as a corrupt class are <strong>NOT</strong> caught.
  */
 public final class LoggingFinderSearcher implements FinderSearcher {
 

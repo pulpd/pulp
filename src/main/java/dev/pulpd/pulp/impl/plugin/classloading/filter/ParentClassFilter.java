@@ -1,7 +1,7 @@
 package dev.pulpd.pulp.impl.plugin.classloading.filter;
 
 /**
- * Decides which classes a plugin's class loader may see from its parent class loader
+ * Decides which classes a plugin's class loader may see from its parent class loader.
  */
 @FunctionalInterface
 public interface ParentClassFilter {
