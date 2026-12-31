@@ -10,18 +10,21 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Consumer;
 
 /**
  * Runs asynchronous tasks on an executor, normally a cached pool that grows with demand.
  *
  * <p>A task that was cancelled before a thread picked it up is not run, and one passed over after
- * shutdown is dropped and logged.
+ * shutdown is dropped and logged. A task that runs once is reported as finished when its run ends
+ * or when the pool refuses it. One cancelled before a thread picked it up is not reported.
  */
 public final class PooledAsyncWorkers implements AsyncWorkers {
 
     private final ExecutorService pool;
     private final TaskRunner runner;
     private final Logger logger;
+    private final Consumer<PulpTask> finished;
     private final Set<PulpWorker> busy = ConcurrentHashMap.newKeySet();
 
     /**
@@ -30,11 +33,14 @@ public final class PooledAsyncWorkers implements AsyncWorkers {
      * @param pool runs the tasks; this class shuts it down
      * @param runner runs one task and logs its failure
      * @param logger where a task refused by a pool that was shut down is reported
+     * @param finished told when a task that runs once has run or been refused; called from any
+     *                 thread
      */
-    public PooledAsyncWorkers(ExecutorService pool, TaskRunner runner, Logger logger) {
+    public PooledAsyncWorkers(ExecutorService pool, TaskRunner runner, Logger logger, Consumer<PulpTask> finished) {
         this.pool = pool;
         this.runner = runner;
         this.logger = logger;
+        this.finished = finished;
     }
 
     @Override
@@ -43,6 +49,7 @@ public final class PooledAsyncWorkers implements AsyncWorkers {
             this.pool.execute(() -> runOnWorker(task));
         } catch (RejectedExecutionException e) {
             this.logger.warn("Dropped task #{} because the async workers are shut down", task.getTaskId());
+            finish(task);
         }
     }
 
@@ -69,6 +76,11 @@ public final class PooledAsyncWorkers implements AsyncWorkers {
             this.runner.run(task);
         } finally {
             this.busy.remove(worker);
+            finish(task);
         }
+    }
+
+    private void finish(PulpTask task) {
+        if (!task.repeats()) this.finished.accept(task);
     }
 }

@@ -8,7 +8,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
- * Keeps the tasks waiting to run, ordered by the tick they are due.
+ * Keeps the tasks that are waiting or running, and orders the waiting ones by the tick they are
+ * due.
  *
  * <p>Any thread may call {@link #add(PulpTask)} or cancel tasks. {@link #drain()},
  * {@link #pollDue(long)} and {@link #reschedule(PulpTask)} must only be called from the ticking
@@ -108,8 +109,7 @@ public final class TaskQueue {
     }
 
     /**
-     * Tells whether a task with this id is waiting or running repeatedly
-     * and has not been cancelled.
+     * Tells whether a task with this id is waiting or running and has not been cancelled.
      *
      * @param id the task id
      * @return true if it is still queued

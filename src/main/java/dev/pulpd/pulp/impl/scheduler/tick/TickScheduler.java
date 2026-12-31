@@ -77,17 +77,19 @@ public final class TickScheduler {
     }
 
     /**
-     * Runs one due task, then queues it again if it repeats or forgets it.
+     * Runs one due task, then queues it again if it repeats or forgets it. An asynchronous task
+     * that runs once is not forgotten here after it is handed to the workers.
      *
      * @param task the due task
-     * @param tick the current task
+     * @param tick the current tick
      */
     private void runOne(PulpTask task, long tick) {
-        if (task.getOwner().isEnabled()) dispatch(task);
+        boolean enabled = task.getOwner().isEnabled();
+        if (enabled) dispatch(task);
         if (task.repeats() && !task.isCancelled() && task.getOwner().isEnabled()) {
             task.advance(tick);
             this.queue.reschedule(task);
-        } else this.queue.forget(task);
+        } else if (!enabled || task.isSync() || task.repeats()) this.queue.forget(task);
     }
 
     private void dispatch(PulpTask task) {

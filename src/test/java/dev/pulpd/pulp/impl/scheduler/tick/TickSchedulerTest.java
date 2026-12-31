@@ -64,21 +64,20 @@ class TickSchedulerTest {
     }
 
     @Test
-    void scheduleQueuesAndReturnsTheTask() {
+    void scheduleReturnsTheNewTask() {
         accepts(3, PulpTask.NO_REPEATING);
 
         PulpTask scheduled = this.scheduler.schedule(this.plugin, this.job, true, 3, PulpTask.NO_REPEATING);
 
         assertSame(this.task, scheduled);
-        verify(this.queue).add(this.task);
     }
 
     @Test
     void delayCountsFromTheCurrentTick() {
         when(this.queue.pollDue(1)).thenReturn(null);
         accepts(4, PulpTask.NO_REPEATING);
-
         this.scheduler.tick();
+
         this.scheduler.schedule(this.plugin, this.job, true, 3, PulpTask.NO_REPEATING);
 
         verify(this.queue).add(this.task);
@@ -89,6 +88,15 @@ class TickSchedulerTest {
         accepts(0, PulpTask.NO_REPEATING);
 
         this.scheduler.schedule(this.plugin, this.job, true, -5, PulpTask.NO_REPEATING);
+
+        verify(this.queue).add(this.task);
+    }
+
+    @Test
+    void scheduleQueuesTheNewTask() {
+        accepts(3, PulpTask.NO_REPEATING);
+
+        this.scheduler.schedule(this.plugin, this.job, true, 3, PulpTask.NO_REPEATING);
 
         verify(this.queue).add(this.task);
     }
@@ -122,7 +130,7 @@ class TickSchedulerTest {
     }
 
     @Test
-    void tickDrainsThenRunsDueTasksAndForgetsOneShots() {
+    void tickDrainsBeforeRunningDueTasks() {
         dueOnFirstTick(true);
         when(this.task.isSync()).thenReturn(true);
         when(this.task.repeats()).thenReturn(false);
@@ -131,6 +139,18 @@ class TickSchedulerTest {
 
         InOrder order = inOrder(this.queue, this.runner);
         order.verify(this.queue).drain();
+        order.verify(this.runner).run(this.task);
+    }
+
+    @Test
+    void tickForgetsAOneShotTaskAfterRunningIt() {
+        dueOnFirstTick(true);
+        when(this.task.isSync()).thenReturn(true);
+        when(this.task.repeats()).thenReturn(false);
+
+        this.scheduler.tick();
+
+        InOrder order = inOrder(this.runner, this.queue);
         order.verify(this.runner).run(this.task);
         order.verify(this.queue).forget(this.task);
     }
@@ -150,7 +170,7 @@ class TickSchedulerTest {
     }
 
     @Test
-    void asynchronousTaskGoesToTheWorkersAndRepeats() {
+    void asynchronousTaskGoesToTheWorkers() {
         dueOnFirstTick(true);
         when(this.task.isSync()).thenReturn(false);
         when(this.task.repeats()).thenReturn(true);
@@ -160,7 +180,6 @@ class TickSchedulerTest {
 
         verify(this.workers).execute(this.task);
         verifyNoInteractions(this.runner);
-        verify(this.queue).reschedule(this.task);
     }
 
     @Test
@@ -187,6 +206,18 @@ class TickSchedulerTest {
     }
 
     @Test
+    void repeatingAsynchronousTaskIsRescheduled() {
+        dueOnFirstTick(true);
+        when(this.task.isSync()).thenReturn(false);
+        when(this.task.repeats()).thenReturn(true);
+        when(this.task.isCancelled()).thenReturn(false);
+
+        this.scheduler.tick();
+
+        verify(this.queue).reschedule(this.task);
+    }
+
+    @Test
     void taskOfDisabledPluginIsDroppedWithoutRunning() {
         dueOnFirstTick(false);
         when(this.task.repeats()).thenReturn(true);
@@ -201,10 +232,32 @@ class TickSchedulerTest {
     @Test
     void secondTickUsesTickTwo() {
         when(this.queue.pollDue(anyLong())).thenReturn(null);
-
         this.scheduler.tick();
+
         this.scheduler.tick();
 
         verify(this.queue).pollDue(2);
+    }
+
+    @Test
+    void oneOffAsynchronousTaskStaysTrackedAfterItIsHandedOver() {
+        dueOnFirstTick(true);
+        when(this.task.isSync()).thenReturn(false);
+        when(this.task.repeats()).thenReturn(false);
+
+        this.scheduler.tick();
+
+        verify(this.queue, never()).forget(this.task);
+    }
+
+    @Test
+    void oneOffAsynchronousTaskOfADisabledPluginIsForgottenWithoutReachingAWorker() {
+        dueOnFirstTick(false);
+        when(this.task.repeats()).thenReturn(false);
+
+        this.scheduler.tick();
+
+        verifyNoInteractions(this.workers);
+        verify(this.queue).forget(this.task);
     }
 }

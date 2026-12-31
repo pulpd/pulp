@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -37,13 +38,16 @@ class PooledAsyncWorkersTest {
     private PulpTask task;
 
     @Mock
+    private Consumer<PulpTask> finished;
+
+    @Mock
     private Plugin plugin;
 
     private PooledAsyncWorkers workers;
 
     @BeforeEach
     void setUp() {
-        this.workers = new PooledAsyncWorkers(this.pool, this.runner, this.logger);
+        this.workers = new PooledAsyncWorkers(this.pool, this.runner, this.logger, this.finished);
     }
 
     private void poolRunsJobs() {
@@ -57,6 +61,7 @@ class PooledAsyncWorkersTest {
         when(this.task.isCancelled()).thenReturn(false);
         when(this.task.getTaskId()).thenReturn(3);
         when(this.task.getOwner()).thenReturn(this.plugin);
+        when(this.task.repeats()).thenReturn(false);
     }
 
     private void whileRunning(Runnable check) {
@@ -114,11 +119,22 @@ class PooledAsyncWorkersTest {
     void workerIsFreedWhenTheTaskEnds() {
         poolRunsJobs();
         taskIsLive();
-
         this.workers.execute(this.task);
 
-        assertFalse(this.workers.isRunning(3));
-        assertTrue(this.workers.active().isEmpty());
+        boolean running = this.workers.isRunning(3);
+
+        assertFalse(running);
+    }
+
+    @Test
+    void noWorkerIsActiveWhenTheTaskEnds() {
+        poolRunsJobs();
+        taskIsLive();
+        this.workers.execute(this.task);
+
+        boolean idle = this.workers.active().isEmpty();
+
+        assertTrue(idle);
     }
 
     @Test
@@ -129,7 +145,9 @@ class PooledAsyncWorkersTest {
 
         assertThrows(IllegalStateException.class, () -> this.workers.execute(this.task));
 
-        assertFalse(this.workers.isRunning(3));
+        boolean running = this.workers.isRunning(3);
+
+        assertFalse(running);
     }
 
     @Test
@@ -142,10 +160,52 @@ class PooledAsyncWorkersTest {
     @Test
     void taskRefusedByAShutDownPoolIsDroppedAndLogged() {
         when(this.task.getTaskId()).thenReturn(8);
+        when(this.task.repeats()).thenReturn(false);
         doThrow(new RejectedExecutionException()).when(this.pool).execute(any());
 
         this.workers.execute(this.task);
 
         verify(this.logger).warn("Dropped task #{} because the async workers are shut down", 8);
+    }
+
+    @Test
+    void oneOffTaskIsFinishedWhenItsRunEnds() {
+        poolRunsJobs();
+        taskIsLive();
+
+        this.workers.execute(this.task);
+
+        verify(this.finished).accept(this.task);
+    }
+
+    @Test
+    void oneOffTaskIsNotFinishedWhileItWaitsForAThread() {
+        this.workers.execute(this.task);
+
+        verifyNoInteractions(this.finished);
+    }
+
+    @Test
+    void repeatingTaskIsNotFinishedWhenARunEnds() {
+        poolRunsJobs();
+        when(this.task.isCancelled()).thenReturn(false);
+        when(this.task.getTaskId()).thenReturn(3);
+        when(this.task.getOwner()).thenReturn(this.plugin);
+        when(this.task.repeats()).thenReturn(true);
+
+        this.workers.execute(this.task);
+
+        verifyNoInteractions(this.finished);
+    }
+
+    @Test
+    void refusedOneOffTaskIsFinished() {
+        when(this.task.getTaskId()).thenReturn(8);
+        when(this.task.repeats()).thenReturn(false);
+        doThrow(new RejectedExecutionException()).when(this.pool).execute(any());
+
+        this.workers.execute(this.task);
+
+        verify(this.finished).accept(this.task);
     }
 }
