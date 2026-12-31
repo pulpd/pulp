@@ -30,7 +30,9 @@ class LegacyDescriptorFormatTest {
 
     @Test
     void readsPluginYml() {
-        assertEquals("plugin.yml", this.format.entryName());
+        String entry = this.format.entryName();
+
+        assertEquals("plugin.yml", entry);
     }
 
     @Test
@@ -59,6 +61,8 @@ class LegacyDescriptorFormatTest {
 
     @Test
     void alwaysOpensTheClassLoader() throws Exception {
-        assertTrue(this.format.parse(yaml("name: Shop\nversion: 1.0\nmain: shop.Main\n")).openClassLoader());
+        Descriptor descriptor = this.format.parse(yaml("name: Shop\nversion: 1.0\nmain: shop.Main\n"));
+
+        assertTrue(descriptor.openClassLoader());
     }
 }

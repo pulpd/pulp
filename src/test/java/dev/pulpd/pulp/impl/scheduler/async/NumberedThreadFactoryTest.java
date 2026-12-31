@@ -33,6 +33,7 @@ class NumberedThreadFactoryTest {
     @Test
     void nextThreadCountsUp() {
         this.factory.newThread(this.job);
+
         Thread second = this.factory.newThread(this.job);
 
         assertEquals("Craft Scheduler Thread - 2", second.getName());

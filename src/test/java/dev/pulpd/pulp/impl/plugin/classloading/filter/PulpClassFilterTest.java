@@ -32,6 +32,8 @@ class PulpClassFilterTest {
             "dev.pulpd.testplugins.HelloPlugin,                                 false"
     })
     void appliesTheRulesInOrder(String className, boolean expected) {
-        assertEquals(expected, this.filter.allows(className));
+        boolean allowed = this.filter.allows(className);
+
+        assertEquals(expected, allowed);
     }
 }

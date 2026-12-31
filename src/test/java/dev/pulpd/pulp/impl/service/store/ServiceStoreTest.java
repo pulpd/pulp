@@ -10,14 +10,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.*;
-import java.util.function.BiFunction;
-import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ServiceStoreTest {
@@ -41,18 +35,21 @@ class ServiceStoreTest {
 
     @Test
     void unknownTypeHasNoRegistrations() {
-        assertTrue(this.store.of(String.class).isEmpty());
+        List<RegisteredServiceProvider<String>> found = this.store.of(String.class);
+
+        assertTrue(found.isEmpty());
     }
 
     @Test
     void higherPriorityComesFirst() {
         RegisteredServiceProvider<String> low = registration("low", ServicePriority.Low, this.plugin);
         RegisteredServiceProvider<String> high = registration("high", ServicePriority.High, this.plugin);
-
         this.store.add(low);
         this.store.add(high);
 
-        assertEquals(List.of(high, low), this.store.of(String.class));
+        List<RegisteredServiceProvider<String>> found = this.store.of(String.class);
+
+        assertEquals(List.of(high, low), found);
     }
 
     @Test
@@ -60,33 +57,47 @@ class ServiceStoreTest {
         RegisteredServiceProvider<String> first = registration("first", ServicePriority.Normal, this.plugin);
         RegisteredServiceProvider<String> second = registration("second", ServicePriority.Normal, this.otherPlugin);
         RegisteredServiceProvider<String> third = registration("third", ServicePriority.Normal, this.plugin);
-
         this.store.add(first);
         this.store.add(second);
         this.store.add(third);
 
-        assertEquals(List.of(first, second, third), this.store.of(String.class));
+        List<RegisteredServiceProvider<String>> found = this.store.of(String.class);
+
+        assertEquals(List.of(first, second, third), found);
     }
 
     @Test
     void listIsUnmodifiable() {
         this.store.add(registration("a", ServicePriority.Normal, this.plugin));
+
         List<RegisteredServiceProvider<String>> list = this.store.of(String.class);
 
         assertThrows(UnsupportedOperationException.class, list::clear);
     }
 
     @Test
-    void removeIfReturnsRemovedAndKeepsRest() {
+    void removeIfReturnsTheRemovedRegistrations() {
         RegisteredServiceProvider<String> mine = registration("a", ServicePriority.Normal, this.plugin);
         RegisteredServiceProvider<String> theirs = registration("b", ServicePriority.Normal, this.otherPlugin);
-
         this.store.add(mine);
         this.store.add(theirs);
+
         List<RegisteredServiceProvider<?>> removed = this.store.removeIf(r -> r.getPlugin() == this.plugin);
 
         assertEquals(List.of(mine), removed);
-        assertEquals(List.of(theirs), this.store.of(String.class));
+    }
+
+    @Test
+    void removeIfKeepsTheRest() {
+        RegisteredServiceProvider<String> mine = registration("a", ServicePriority.Normal, this.plugin);
+        RegisteredServiceProvider<String> theirs = registration("b", ServicePriority.Normal, this.otherPlugin);
+        this.store.add(mine);
+        this.store.add(theirs);
+        this.store.removeIf(r -> r.getPlugin() == this.plugin);
+
+        List<RegisteredServiceProvider<String>> kept = this.store.of(String.class);
+
+        assertEquals(List.of(theirs), kept);
     }
 
     @Test
@@ -94,12 +105,28 @@ class ServiceStoreTest {
         this.store.add(registration("a", ServicePriority.Normal, this.plugin));
         this.store.removeIf(r -> true);
 
-        assertTrue(this.store.types().isEmpty());
+        boolean empty = this.store.types().isEmpty();
+
+        assertTrue(empty);
+    }
+
+    @Test
+    void removeIfForTypeReturnsNothingFromAnEmptyStore() {
+        List<RegisteredServiceProvider<?>> removed = this.store.removeIf(String.class, r -> true);
+
+        assertTrue(removed.isEmpty());
     }
 
     @Test
     void removeIfForTypeLeavesOtherTypes() {
-        assertTrue(this.store.removeIf(String.class, r -> true).isEmpty());
+        RegisteredServiceProvider<Integer> other =
+                new RegisteredServiceProvider<>(Integer.class, 1, ServicePriority.Normal, this.plugin);
+        this.store.add(other);
+        this.store.removeIf(String.class, r -> true);
+
+        List<RegisteredServiceProvider<Integer>> kept = this.store.of(Integer.class);
+
+        assertEquals(List.of(other), kept);
     }
 
     @Test
@@ -111,13 +138,17 @@ class ServiceStoreTest {
         this.store.add(number);
         this.store.add(registration("b", ServicePriority.Normal, this.otherPlugin));
 
-        assertEquals(Set.of(text, number), Set.copyOf(this.store.of(this.plugin)));
+        List<RegisteredServiceProvider<?>> found = this.store.of(this.plugin);
+
+        assertEquals(Set.of(text, number), Set.copyOf(found));
     }
 
     @Test
     void typesListsServicesWithProviders() {
         this.store.add(registration("a", ServicePriority.Normal, this.plugin));
 
-        assertEquals(Set.of(String.class), this.store.types());
+        Set<Class<?>> types = this.store.types();
+
+        assertEquals(Set.of(String.class), types);
     }
 }

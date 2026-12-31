@@ -1,7 +1,6 @@
 package dev.pulpd.pulp.impl.plugin.library.resolve;
 
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 
 import io.papermc.paper.plugin.loader.library.LibraryLoadingException;
@@ -13,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -50,13 +48,22 @@ class MavenLibraryPathsTest {
     }
 
     @Test
-    void addsEveryCoordinateAsADependencyThenResolvesIntoTheStore() {
+    void returnsThePathsOfTheStore() {
         when(this.stores.create()).thenReturn(this.store);
         when(this.store.paths()).thenReturn(List.of(Path.of("gson.jar")));
 
-        List<Path> found = this.paths.resolve(List.of(GSON, "org.slf4j:slf4j-api:2.0.16"));
+        List<Path> found = this.paths.resolve(List.of(GSON));
 
         assertEquals(List.of(Path.of("gson.jar")), found);
+    }
+
+    @Test
+    void addsEveryCoordinateAsADependencyThenResolvesIntoTheStore() {
+        when(this.stores.create()).thenReturn(this.store);
+        when(this.store.paths()).thenReturn(List.of());
+
+        this.paths.resolve(List.of(GSON, "org.slf4j:slf4j-api:2.0.16"));
+
         InOrder order = inOrder(this.resolver);
         order.verify(this.resolver).addDependency(new Dependency(new DefaultArtifact(GSON), null));
         order.verify(this.resolver)
@@ -79,6 +86,9 @@ class MavenLibraryPathsTest {
         LibraryLoadingException failure = new LibraryLoadingException("Error resolving libraries");
         doThrow(failure).when(this.resolver).register(this.store);
 
-        assertSame(failure, assertThrows(LibraryLoadingException.class, () -> this.paths.resolve(List.of(GSON))));
+        LibraryLoadingException thrown = assertThrows(LibraryLoadingException.class,
+                () -> this.paths.resolve(List.of(GSON)));
+
+        assertSame(failure, thrown);
     }
 }

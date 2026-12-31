@@ -35,7 +35,9 @@ class PaperDescriptorFormatTest {
 
     @Test
     void readsPaperPluginYml() {
-        assertEquals("paper-plugin.yml", this.format.entryName());
+        String entry = this.format.entryName();
+
+        assertEquals("paper-plugin.yml", entry);
     }
 
     @Test
@@ -63,7 +65,9 @@ class PaperDescriptorFormatTest {
 
     @Test
     void hasNoDependenciesWhenNoneAreDeclared() throws Exception {
-        assertEquals(List.of(), parse(HEADER).dependencies());
+        Descriptor descriptor = parse(HEADER);
+
+        assertEquals(List.of(), descriptor.dependencies());
     }
 
     @ParameterizedTest
@@ -79,16 +83,22 @@ class PaperDescriptorFormatTest {
 
     @Test
     void readsAnOpenClassLoaderSetToTrue() throws Exception {
-        assertTrue(parse(HEADER + "has-open-classloader: true\n").openClassLoader());
+        Descriptor descriptor = parse(HEADER + "has-open-classloader: true\n");
+
+        assertTrue(descriptor.openClassLoader());
     }
 
     @Test
     void readsAnOpenClassLoaderSetToFalse() throws Exception {
-        assertFalse(parse(HEADER + "has-open-classloader: false\n").openClassLoader());
+        Descriptor descriptor = parse(HEADER + "has-open-classloader: false\n");
+
+        assertFalse(descriptor.openClassLoader());
     }
 
     @Test
     void isolatesThePluginWhenTheKeyIsMissing() throws Exception {
-        assertFalse(parse(HEADER).openClassLoader());
+        Descriptor descriptor = parse(HEADER);
+
+        assertFalse(descriptor.openClassLoader());
     }
 }

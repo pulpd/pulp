@@ -2,6 +2,7 @@ package dev.pulpd.pulp.impl.plugin.classloading.logging;
 
 import java.util.logging.Logger;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -24,11 +25,20 @@ class Slf4jPluginLoggerFactoryTest {
 
     private final Logger logger = Logger.getAnonymousLogger();
 
+    private Slf4jPluginLoggerFactory factory;
+
+    @BeforeEach
+    void setUp() {
+        this.factory = new Slf4jPluginLoggerFactory(this.targets, this.loggers);
+    }
+
     @Test
     void createsTheLoggerFromThePluginNameAndItsSlf4jLogger() {
         when(this.targets.find("Shop")).thenReturn(this.target);
         when(this.loggers.create("Shop", this.target)).thenReturn(this.logger);
 
-        assertSame(this.logger, new Slf4jPluginLoggerFactory(this.targets, this.loggers).create("Shop"));
+        Logger created = this.factory.create("Shop");
+
+        assertSame(this.logger, created);
     }
 }

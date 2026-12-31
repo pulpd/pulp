@@ -46,7 +46,9 @@ class ClassLoaderPluginInstantiatorTest {
         when(this.loader.loadClass(MAIN)).then(_ -> FixturePlugin.class);
         when(this.constructor.construct(FixturePlugin.class)).then(_ -> this.plugin);
 
-        assertSame(this.plugin, this.instantiator.instantiate(this.loader));
+        JavaPlugin created = this.instantiator.instantiate(this.loader);
+
+        assertSame(this.plugin, created);
     }
 
     @Test
@@ -54,6 +56,7 @@ class ClassLoaderPluginInstantiatorTest {
         when(this.meta.getMainClass()).thenReturn("org.bukkit.Main");
 
         assertThrows(InvalidPluginException.class, () -> this.instantiator.instantiate(this.loader));
+
         verifyNoInteractions(this.constructor);
     }
 
@@ -99,7 +102,9 @@ class ClassLoaderPluginInstantiatorTest {
         when(this.loader.loadClass(MAIN)).then(_ -> FixturePlugin.class);
         when(this.constructor.construct(FixturePlugin.class)).thenThrow(failure);
 
-        assertSame(failure, assertThrows(InvalidPluginException.class,
-                () -> this.instantiator.instantiate(this.loader)));
+        InvalidPluginException thrown = assertThrows(InvalidPluginException.class,
+                () -> this.instantiator.instantiate(this.loader));
+
+        assertSame(failure, thrown);
     }
 }

@@ -2,7 +2,6 @@ package dev.pulpd.pulp.impl.plugin.classloading.search;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.util.Collection;
 import java.util.List;
 
 import dev.pulpd.pulp.impl.plugin.classloading.visibility.OwnClassFinder;
@@ -13,7 +12,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.Logger;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -47,7 +45,9 @@ class LoggingFinderSearcherTest {
         when(this.first.findOwn("X")).thenReturn(null);
         when(this.second.findOwn("X")).then(_ -> String.class);
 
-        assertSame(String.class, this.searcher.search(List.of(this.first, this.second), "X"));
+        Class<?> found = this.searcher.search(List.of(this.first, this.second), "X");
+
+        assertSame(String.class, found);
     }
 
     @Test
@@ -61,17 +61,31 @@ class LoggingFinderSearcherTest {
 
     @Test
     void findsNothingWithoutPlugins() {
-        assertNull(this.searcher.search(List.of(), "X"));
+        Class<?> found = this.searcher.search(List.of(), "X");
+
+        assertNull(found);
     }
 
     @Test
-    void logsAPluginWhoseJarCannotBeReadAndAsksTheNext() {
+    void logsAPluginWhoseJarCannotBeRead() {
         UncheckedIOException failure = new UncheckedIOException(new IOException("closed"));
         when(this.first.findOwn("X")).thenThrow(failure);
         when(this.second.findOwn("X")).then(_ -> String.class);
 
-        assertSame(String.class, this.searcher.search(List.of(this.first, this.second), "X"));
+        this.searcher.search(List.of(this.first, this.second), "X");
+
         verify(this.logger).warn(anyString(), eq("X"), eq(this.first), eq(failure));
+    }
+
+    @Test
+    void asksTheNextPluginWhenAJarCannotBeRead() {
+        UncheckedIOException failure = new UncheckedIOException(new IOException("closed"));
+        when(this.first.findOwn("X")).thenThrow(failure);
+        when(this.second.findOwn("X")).then(_ -> String.class);
+
+        Class<?> found = this.searcher.search(List.of(this.first, this.second), "X");
+
+        assertSame(String.class, found);
     }
 
     @Test

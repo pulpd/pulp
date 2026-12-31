@@ -54,11 +54,11 @@ class TaskQueueTest {
     @Test
     void addedTaskIsDueAfterDrain() {
         PulpTask task = task(1, this.plugin, 0);
-        this.queue.add(task);
+        drained(task);
 
-        this.queue.drain();
+        PulpTask due = this.queue.pollDue(10);
 
-        assertSame(task, this.queue.pollDue(10));
+        assertSame(task, due);
     }
 
     @Test
@@ -86,10 +86,11 @@ class TaskQueueTest {
     @Test
     void polledTaskIsTakenOut() {
         drained(task(1, this.plugin, 0));
-
         this.queue.pollDue(0);
 
-        assertNull(this.queue.pollDue(0));
+        PulpTask due = this.queue.pollDue(0);
+
+        assertNull(due);
     }
 
     @Test
@@ -128,10 +129,11 @@ class TaskQueueTest {
         PulpTask task = task(1, this.plugin, 0);
         drained(task);
         this.queue.pollDue(0);
-
         this.queue.reschedule(task);
 
-        assertSame(task, this.queue.pollDue(0));
+        PulpTask due = this.queue.pollDue(0);
+
+        assertSame(task, due);
     }
 
     @Test
@@ -147,10 +149,23 @@ class TaskQueueTest {
     @Test
     void cancelByIdStopsTrackingTheTask() {
         this.queue.add(task(1, this.plugin, 0));
-
         this.queue.cancel(1);
 
-        assertFalse(this.queue.isQueued(1));
+        boolean queued = this.queue.isQueued(1);
+
+        assertFalse(queued);
+    }
+
+    @Test
+    void cancelByIdDoesNotCancelOtherTasks() {
+        PulpTask kept = task(2, this.plugin, 0);
+        this.queue.add(task(1, this.plugin, 0));
+        this.queue.add(kept);
+        this.queue.cancel(1);
+
+        boolean cancelled = kept.isCancelled();
+
+        assertFalse(cancelled);
     }
 
     @Test
@@ -158,11 +173,11 @@ class TaskQueueTest {
         PulpTask kept = task(2, this.plugin, 0);
         this.queue.add(task(1, this.plugin, 0));
         this.queue.add(kept);
-
         this.queue.cancel(1);
 
-        assertFalse(kept.isCancelled());
-        assertTrue(this.queue.isQueued(2));
+        boolean queued = this.queue.isQueued(2);
+
+        assertTrue(queued);
     }
 
     @Test
@@ -202,10 +217,11 @@ class TaskQueueTest {
     void forgetStopsTracking() {
         PulpTask task = task(1, this.plugin, 0);
         this.queue.add(task);
-
         this.queue.forget(task);
 
-        assertFalse(this.queue.isQueued(1));
+        boolean queued = this.queue.isQueued(1);
+
+        assertFalse(queued);
     }
 
     @Test

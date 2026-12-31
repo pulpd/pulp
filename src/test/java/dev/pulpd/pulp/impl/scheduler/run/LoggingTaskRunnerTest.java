@@ -35,10 +35,16 @@ class LoggingTaskRunnerTest {
     }
 
     @Test
-    void runsTheTaskAndLogsNothingWhenItSucceeds() {
+    void runsTheTask() {
         this.runner.run(this.task);
 
         verify(this.task).run();
+    }
+
+    @Test
+    void logsNothingWhenItSucceeds() {
+        this.runner.run(this.task);
+
         verifyNoInteractions(this.logger);
     }
 

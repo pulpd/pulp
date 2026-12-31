@@ -51,17 +51,18 @@ class PulpTaskTest {
     @Test
     void cancelFlagsTheTask() {
         PulpTask task = task(1, 0, PulpTask.NO_REPEATING);
-
         task.cancel();
 
-        assertTrue(task.isCancelled());
+        boolean cancelled = task.isCancelled();
+
+        assertTrue(cancelled);
     }
 
     @Test
     void cancellingTwiceNotifiesOnce() {
         PulpTask task = task(1, 0, PulpTask.NO_REPEATING);
-
         task.cancel();
+
         task.cancel();
 
         verify(this.onCancel).accept(task);
@@ -88,10 +89,11 @@ class PulpTaskTest {
     @Test
     void advanceAddsOnePeriod() {
         PulpTask task = task(1, 0, 5);
-
         task.advance(10);
 
-        assertEquals(15, task.nextRun());
+        long next = task.nextRun();
+
+        assertEquals(15, next);
     }
 
     @Test

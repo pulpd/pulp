@@ -32,55 +32,122 @@ class DefaultPermissionSetsTest {
     }
 
     @Test
-    void trueGoesToBoth() {
+    void trueAddsThePermissionForOperators() {
+        when(this.permission.getDefault()).thenReturn(PermissionDefault.TRUE);
+        this.sets.add(this.permission);
+
+        Set<Permission> found = this.sets.get(true);
+
+        assertEquals(Set.of(this.permission), found);
+    }
+
+    @Test
+    void trueAddsThePermissionForOthers() {
+        when(this.permission.getDefault()).thenReturn(PermissionDefault.TRUE);
+        this.sets.add(this.permission);
+
+        Set<Permission> found = this.sets.get(false);
+
+        assertEquals(Set.of(this.permission), found);
+    }
+
+    @Test
+    void opIsFiledForOperators() {
+        when(this.permission.getDefault()).thenReturn(PermissionDefault.OP);
+        this.sets.add(this.permission);
+
+        Set<Permission> found = this.sets.get(true);
+        assertEquals(Set.of(this.permission), found);
+    }
+
+    @Test
+    void opIsNotFiledForOthers() {
+        when(this.permission.getDefault()).thenReturn(PermissionDefault.OP);
+        this.sets.add(this.permission);
+
+        Set<Permission> found = this.sets.get(false);
+
+        assertTrue(found.isEmpty());
+    }
+
+    @Test
+    void notOpIsNotFiledForOperators() {
+        when(this.permission.getDefault()).thenReturn(PermissionDefault.NOT_OP);
+        this.sets.add(this.permission);
+
+        Set<Permission> found = this.sets.get(true);
+
+        assertTrue(found.isEmpty());
+    }
+
+    @Test
+    void notOpIsFiledForOthers() {
+        when(this.permission.getDefault()).thenReturn(PermissionDefault.NOT_OP);
+        this.sets.add(this.permission);
+
+        Set<Permission> found = this.sets.get(false);
+
+        assertEquals(Set.of(this.permission), found);
+    }
+
+    @Test
+    void falseIsNotFiledForOperators() {
+        when(this.permission.getDefault()).thenReturn(PermissionDefault.FALSE);
+        this.sets.add(this.permission);
+
+        Set<Permission> found = this.sets.get(true);
+
+        assertTrue(found.isEmpty());
+    }
+
+    @Test
+    void falseIsNotFiledForOthers() {
+        when(this.permission.getDefault()).thenReturn(PermissionDefault.FALSE);
+        this.sets.add(this.permission);
+
+        Set<Permission> found = this.sets.get(false);
+
+        assertTrue(found.isEmpty());
+    }
+
+    @Test
+    void removeTakesThePermissionForOperators() {
         defaultsTo(PermissionDefault.TRUE);
-
-        assertEquals(Set.of(this.permission), this.sets.get(true));
-        assertEquals(Set.of(this.permission), this.sets.get(false));
-    }
-
-    @Test
-    void opGoesToOperatorsOnly() {
-        defaultsTo(PermissionDefault.OP);
-
-        assertEquals(Set.of(this.permission), this.sets.get(true));
-        assertTrue(this.sets.get(false).isEmpty());
-    }
-
-    @Test
-    void notOpGoesToOthersOnly() {
-        defaultsTo(PermissionDefault.NOT_OP);
-
-        assertTrue(this.sets.get(true).isEmpty());
-        assertEquals(Set.of(this.permission), this.sets.get(false));
-    }
-
-    @Test
-    void falseGoesNowhere() {
-        defaultsTo(PermissionDefault.FALSE);
-
-        assertTrue(this.sets.get(true).isEmpty());
-        assertTrue(this.sets.get(false).isEmpty());
-    }
-
-    @Test
-    void removeTakesItFromBoth() {
-        defaultsTo(PermissionDefault.TRUE);
-
         this.sets.remove(this.permission);
 
-        assertTrue(this.sets.get(true).isEmpty());
-        assertTrue(this.sets.get(false).isEmpty());
+        Set<Permission> found = this.sets.get(true);
+
+        assertTrue(found.isEmpty());
     }
 
     @Test
-    void clearEmptiesBoth() {
+    void removeTakesThePermissionForOthers() {
         defaultsTo(PermissionDefault.TRUE);
+        this.sets.remove(this.permission);
 
+        Set<Permission> found = this.sets.get(false);
+
+        assertTrue(found.isEmpty());
+    }
+
+    @Test
+    void clearEmptiesTheDefaultsForOperators() {
+        defaultsTo(PermissionDefault.TRUE);
         this.sets.clear();
 
-        assertTrue(this.sets.get(true).isEmpty());
-        assertTrue(this.sets.get(false).isEmpty());
+        Set<Permission> found = this.sets.get(true);
+
+        assertTrue(found.isEmpty());
+    }
+
+    @Test
+    void clearEmptiesTheDefaultsForOthers() {
+        defaultsTo(PermissionDefault.TRUE);
+        this.sets.clear();
+
+        Set<Permission> found = this.sets.get(false);
+
+        assertTrue(found.isEmpty());
     }
 
     @Test

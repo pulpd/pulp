@@ -31,8 +31,10 @@ class ArchiveUrlConnectionTest {
     @Test
     void keepsQuestionMarksAndHashesInTheFileName() throws Exception {
         when(this.archive.open("a?b#c%d.yml")).thenReturn(new ByteArrayInputStream(new byte[]{4}));
+        ArchiveUrlConnection connection = connection("/a?b#c%d.yml");
 
-        try (InputStream in = connection("/a?b#c%d.yml").getInputStream()) {
+        try (InputStream in = connection.getInputStream()) {
+
             assertArrayEquals(new byte[]{4}, in.readAllBytes());
         }
     }
@@ -40,8 +42,10 @@ class ArchiveUrlConnectionTest {
     @Test
     void streamsTheFileNamedByTheUrlPathWithoutItsLeadingSlash() throws Exception {
         when(this.archive.open("config.yml")).thenReturn(new ByteArrayInputStream(new byte[]{1, 2}));
+        ArchiveUrlConnection connection = connection("/config.yml");
 
-        try (InputStream in = connection("/config.yml").getInputStream()) {
+        try (InputStream in = connection.getInputStream()) {
+
             assertArrayEquals(new byte[]{1, 2}, in.readAllBytes());
         }
     }
@@ -49,8 +53,10 @@ class ArchiveUrlConnectionTest {
     @Test
     void keepsSpacesInTheFileName() throws Exception {
         when(this.archive.open("my file.yml")).thenReturn(new ByteArrayInputStream(new byte[]{3}));
+        ArchiveUrlConnection connection = connection("/my file.yml");
 
-        try (InputStream in = connection("/my file.yml").getInputStream()) {
+        try (InputStream in = connection.getInputStream()) {
+
             assertArrayEquals(new byte[]{3}, in.readAllBytes());
         }
     }
@@ -59,6 +65,8 @@ class ArchiveUrlConnectionTest {
     void failsForAFileTheArchiveLacks() throws Exception {
         when(this.archive.open("gone.yml")).thenReturn(null);
 
-        assertThrows(FileNotFoundException.class, () -> connection("/gone.yml").getInputStream());
+        ArchiveUrlConnection connection = connection("/gone.yml");
+
+        assertThrows(FileNotFoundException.class, connection::getInputStream);
     }
 }

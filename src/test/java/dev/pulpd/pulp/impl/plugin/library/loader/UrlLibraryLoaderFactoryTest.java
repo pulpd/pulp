@@ -5,6 +5,7 @@ import java.net.URLClassLoader;
 import java.nio.file.Path;
 import java.util.List;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,6 +32,13 @@ class UrlLibraryLoaderFactoryTest {
     @Mock
     private LibraryClasses libraries;
 
+    private UrlLibraryLoaderFactory factory;
+
+    @BeforeEach
+    void setUp() {
+        this.factory = new UrlLibraryLoaderFactory(this.parent, this.constructor);
+    }
+
     @Test
     void createsAClassLoaderNamedAfterThePluginOverTheJarsWithTheGivenParent() throws Exception {
         Path first = this.folder.resolve("a.jar");
@@ -38,14 +46,13 @@ class UrlLibraryLoaderFactoryTest {
         ArgumentCaptor<URLClassLoader> created = ArgumentCaptor.forClass(URLClassLoader.class);
         when(this.constructor.create(created.capture())).thenReturn(this.libraries);
 
-        LibraryClasses result = new UrlLibraryLoaderFactory(this.parent, this.constructor)
-                .create("Shop", List.of(first, second));
+        LibraryClasses result = this.factory.create("Shop", List.of(first, second));
 
         assertSame(this.libraries, result);
-        URLClassLoader loader = created.getValue();
-        assertEquals("Shop-libraries", loader.getName());
-        assertSame(this.parent, loader.getParent());
-        assertArrayEquals(new URL[] {first.toUri().toURL(), second.toUri().toURL()}, loader.getURLs());
-        loader.close();
+        try (URLClassLoader loader = created.getValue()) {
+            assertEquals("Shop-libraries", loader.getName());
+            assertSame(this.parent, loader.getParent());
+            assertArrayEquals(new URL[] {first.toUri().toURL(), second.toUri().toURL()}, loader.getURLs());
+        }
     }
 }

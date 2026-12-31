@@ -92,15 +92,17 @@ class AnnotationListenerScannerTest {
     void skipsAMethodWithoutTheAnnotation() throws Exception {
         offering(FixtureListener.class, "plain");
 
-        assertTrue(this.scanner.scan(new FixtureListener(), this.plugin).isEmpty());
+        Map<Class<? extends Event>, Set<RegisteredListener>> found = this.scanner.scan(new FixtureListener(), this.plugin);
+
+        assertTrue(found.isEmpty());
     }
 
     @Test
-    void logsAndSkipsAHandlerWithNoParameter() throws Exception {
+    void logsAHandlerWithNoParameter() throws Exception {
         named();
         offering(FixtureListener.class, "noParameter");
 
-        assertTrue(this.scanner.scan(new FixtureListener(), this.plugin).isEmpty());
+        this.scanner.scan(new FixtureListener(), this.plugin);
 
         verify(this.logger).error("{} attempted to register an invalid EventHandler method signature \"{}\" in {}",
                 "Shop v1.0", FixtureListener.class.getMethod("noParameter").toGenericString(),
@@ -108,12 +110,23 @@ class AnnotationListenerScannerTest {
     }
 
     @Test
-    void logsAndSkipsAHandlerWhoseParameterIsNotAnEvent() throws Exception {
+    void skipsAHandlerWithNoParameter() throws Exception {
+        named();
+        offering(FixtureListener.class, "noParameter");
+
+        Map<Class<? extends Event>, Set<RegisteredListener>> found = this.scanner.scan(new FixtureListener(), this.plugin);
+
+        assertTrue(found.isEmpty());
+    }
+
+    @Test
+    void skipsAHandlerWhoseParameterIsNotAnEvent() throws Exception {
         named();
         offering(FixtureListener.class, "notAnEvent");
 
-        assertTrue(this.scanner.scan(new FixtureListener(), this.plugin).isEmpty());
+        Map<Class<? extends Event>, Set<RegisteredListener>> found = this.scanner.scan(new FixtureListener(), this.plugin);
 
+        assertTrue(found.isEmpty());
         verify(this.executors, never()).create(any(), any());
     }
 
@@ -158,9 +171,19 @@ class AnnotationListenerScannerTest {
         named();
         when(this.methods.of(FixtureListener.class)).thenThrow(new NoClassDefFoundError("Gone"));
 
-        assertTrue(this.scanner.scan(new FixtureListener(), this.plugin).isEmpty());
+        this.scanner.scan(new FixtureListener(), this.plugin);
 
         verify(this.logger).error("{} failed to register events for {} because {} does not exist", "Shop v1.0",
                 FixtureListener.class, "Gone");
+    }
+
+    @Test
+    void registersNothingWhenAHandlerEventClassIsMissing() {
+        named();
+        when(this.methods.of(FixtureListener.class)).thenThrow(new NoClassDefFoundError("Gone"));
+
+        Map<Class<? extends Event>, Set<RegisteredListener>> found = this.scanner.scan(new FixtureListener(), this.plugin);
+
+        assertTrue(found.isEmpty());
     }
 }

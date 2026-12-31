@@ -1,6 +1,7 @@
 package dev.pulpd.pulp.impl.plugin.source;
 
 import java.io.ByteArrayInputStream;
+import java.net.URI;
 import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
@@ -25,14 +26,18 @@ class PluginArchiveTest {
     void readsAWholeEntry() throws Exception {
         doReturn(new ByteArrayInputStream(new byte[] {1, 2})).when(this.archive).open("plugin.yml");
 
-        assertArrayEquals(new byte[] {1, 2}, this.archive.read("plugin.yml"));
+        byte[] content = this.archive.read("plugin.yml");
+
+        assertArrayEquals(new byte[] {1, 2}, content);
     }
 
     @Test
     void readsNothingForAMissingEntry() throws Exception {
         doReturn(null).when(this.archive).open("missing.yml");
 
-        assertNull(this.archive.read("missing.yml"));
+        byte[] content = this.archive.read("missing.yml");
+
+        assertNull(content);
     }
 
     @Test
@@ -40,6 +45,8 @@ class PluginArchiveTest {
         Path jar = Path.of("shop.jar");
         doReturn(jar).when(this.archive).location();
 
-        assertEquals(jar.toUri(), this.archive.locationUri());
+        URI uri = this.archive.locationUri();
+
+        assertEquals(jar.toUri(), uri);
     }
 }

@@ -18,10 +18,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -61,7 +59,9 @@ class DirectoryPluginSourceTest {
     void isEmptyWhenTheFolderIsMissing() throws IOException {
         DirectoryPluginSource missing = new DirectoryPluginSource(this.fs.getPath("/nowhere"), this.logger, this.opener);
 
-        assertEquals(List.of(), missing.open());
+        List<PluginArchive> archives = missing.open();
+
+        assertEquals(List.of(), archives);
         verifyNoInteractions(this.opener);
     }
 
@@ -74,18 +74,31 @@ class DirectoryPluginSourceTest {
         when(this.opener.open(a)).thenReturn(this.first);
         when(this.opener.open(b)).thenReturn(this.second);
 
-        assertEquals(List.of(this.first, this.second), this.source.open());
+        List<PluginArchive> archives = this.source.open();
+
+        assertEquals(List.of(this.first, this.second), archives);
     }
 
     @Test
-    void logsAndSkipsAJarThatCannotBeOpened() throws IOException {
+    void logsAJarThatCannotBeOpened() throws IOException {
         Path bad = Files.createFile(this.folder.resolve("bad.jar"));
-        Path good = Files.createFile(this.folder.resolve("good.jar"));
         IOException failure = new IOException("not a zip");
         when(this.opener.open(bad)).thenThrow(failure);
+
+        this.source.open();
+
+        verify(this.logger).error(anyString(), eq(bad.getFileName()), eq(failure));
+    }
+
+    @Test
+    void skipsAJarThatCannotBeOpened() throws IOException {
+        Path bad = Files.createFile(this.folder.resolve("bad.jar"));
+        Path good = Files.createFile(this.folder.resolve("good.jar"));
+        when(this.opener.open(bad)).thenThrow(new IOException("not a zip"));
         when(this.opener.open(good)).thenReturn(this.first);
 
-        assertEquals(List.of(this.first), this.source.open());
-        verify(this.logger).error(anyString(), eq(bad.getFileName()), eq(failure));
+        List<PluginArchive> archives = this.source.open();
+
+        assertEquals(List.of(this.first), archives);
     }
 }

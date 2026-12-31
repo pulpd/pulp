@@ -2,6 +2,7 @@ package dev.pulpd.pulp.impl.plugin.classloading.filter;
 
 import java.net.URI;
 import java.net.URL;
+import java.util.Enumeration;
 import java.util.List;
 import dev.pulpd.pulp.impl.plugin.classloading.filter.fixture.ServingClassLoader;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +37,9 @@ class FilteringClassLoaderTest {
     void passesAnAllowedClassThroughToTheParent() throws Exception {
         when(this.filter.allows("java.lang.String")).thenReturn(true);
 
-        assertEquals(String.class, this.loader.loadClass("java.lang.String"));
+        Class<?> loaded = this.loader.loadClass("java.lang.String");
+
+        assertEquals(String.class, loaded);
     }
 
     @Test
@@ -50,39 +53,53 @@ class FilteringClassLoaderTest {
     void passesAnAllowedFileThroughWithItsPathJudgedAsAName() {
         when(this.filter.allows("META-INF.services.Thing")).thenReturn(true);
 
-        assertEquals(this.url, this.loader.getResource("META-INF/services/Thing"));
+        URL resource = this.loader.getResource("META-INF/services/Thing");
+
+        assertEquals(this.url, resource);
     }
 
     @Test
     void hidesADeniedFile() {
         when(this.filter.allows("dev.pulpd.pulp.impl.X.class")).thenReturn(false);
 
-        assertNull(this.loader.getResource("dev/pulpd/pulp/impl/X.class"));
+        URL resource = this.loader.getResource("dev/pulpd/pulp/impl/X.class");
+
+        assertNull(resource);
     }
 
     @Test
     void listsAnAllowedFileThroughGetResources() throws Exception {
         when(this.filter.allows("a.txt")).thenReturn(true);
 
-        assertEquals(this.url, this.loader.getResources("a.txt").nextElement());
+        Enumeration<URL> resources = this.loader.getResources("a.txt");
+
+        assertEquals(this.url, resources.nextElement());
     }
 
     @Test
     void listsNothingForADeniedFile() throws Exception {
         when(this.filter.allows("dev.pulpd.pulp.impl.X.class")).thenReturn(false);
 
-        assertFalse(this.loader.getResources("dev/pulpd/pulp/impl/X.class").hasMoreElements());
+        Enumeration<URL> resources = this.loader.getResources("dev/pulpd/pulp/impl/X.class");
+
+        assertFalse(resources.hasMoreElements());
     }
 
     @Test
     void streamsNothingForADeniedFile() {
         when(this.filter.allows("dev.pulpd.pulp.impl.X.class")).thenReturn(false);
-        assertEquals(List.of(), this.loader.resources("dev/pulpd/pulp/impl/X.class").toList());
+
+        List<URL> found = this.loader.resources("dev/pulpd/pulp/impl/X.class").toList();
+
+        assertEquals(List.of(), found);
     }
 
     @Test
     void streamsAnAllowedFile() {
         when(this.filter.allows("a.txt")).thenReturn(true);
-        assertEquals(List.of(this.url), this.loader.resources("a.txt").toList());
+
+        List<URL> found = this.loader.resources("a.txt").toList();
+
+        assertEquals(List.of(this.url), found);
     }
 }

@@ -18,8 +18,9 @@ class MethodEventExecutorTest {
     void callsTheHandlerWithTheEvent() throws Exception {
         FixtureListener listener = new FixtureListener();
         FixtureOrphanEvent event = mock(FixtureOrphanEvent.class);
+        MethodEventExecutor executor = executorFor("returnsValue", FixtureOrphanEvent.class);
 
-        executorFor("returnsValue", FixtureOrphanEvent.class).execute(listener, event);
+        executor.execute(listener, event);
 
         assertEquals(1, listener.received.size());
         assertSame(event, listener.received.getFirst());
@@ -28,8 +29,10 @@ class MethodEventExecutorTest {
     @Test
     void ignoresAnEventOfAnotherClass() throws Exception {
         FixtureListener listener = new FixtureListener();
+        FixtureEvent event = mock(FixtureEvent.class);
+        MethodEventExecutor executor = executorFor("returnsValue", FixtureOrphanEvent.class);
 
-        executorFor("returnsValue", FixtureOrphanEvent.class).execute(listener, mock(FixtureEvent.class));
+        executor.execute(listener, event);
 
         assertTrue(listener.received.isEmpty());
     }
@@ -37,8 +40,10 @@ class MethodEventExecutorTest {
     @Test
     void acceptsASubclassOfTheEventClass() throws Exception {
         FixtureListener listener = new FixtureListener();
+        FixtureChildEvent event = mock(FixtureChildEvent.class);
+        MethodEventExecutor executor = executorFor("onPublic", FixtureEvent.class);
 
-        executorFor("onPublic", FixtureEvent.class).execute(listener, mock(FixtureChildEvent.class));
+        executor.execute(listener, event);
 
         assertEquals(1, listener.received.size());
     }
@@ -47,9 +52,10 @@ class MethodEventExecutorTest {
     @SuppressWarnings("deprecation") // FixtureDeprecatedEvent is intentionally deprecated for testing
     void wrapsAFailureOfTheHandler() throws Exception {
         MethodEventExecutor executor = executorFor("throwing", FixtureDeprecatedEvent.class);
+        FixtureListener listener = new FixtureListener();
+        FixtureDeprecatedEvent event = mock(FixtureDeprecatedEvent.class);
 
-        EventException thrown = assertThrows(EventException.class,
-                () -> executor.execute(new FixtureListener(), mock(FixtureDeprecatedEvent.class)));
+        EventException thrown = assertThrows(EventException.class, () -> executor.execute(listener, event));
 
         assertInstanceOf(IllegalStateException.class, thrown.getCause());
     }
@@ -58,9 +64,10 @@ class MethodEventExecutorTest {
     void wrapsAHandlerThatIsNotAccessible() throws Exception {
         MethodEventExecutor executor = new MethodEventExecutor(
                 FixtureListener.class.getDeclaredMethod("onPrivate", FixtureChildEvent.class), FixtureChildEvent.class);
+        FixtureListener listener = new FixtureListener();
+        FixtureChildEvent event = mock(FixtureChildEvent.class);
 
-        EventException thrown = assertThrows(EventException.class,
-                () -> executor.execute(new FixtureListener(), mock(FixtureChildEvent.class)));
+        EventException thrown = assertThrows(EventException.class, () -> executor.execute(listener, event));
 
         assertInstanceOf(IllegalAccessException.class, thrown.getCause());
     }

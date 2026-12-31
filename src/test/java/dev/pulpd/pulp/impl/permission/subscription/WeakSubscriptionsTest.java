@@ -30,7 +30,9 @@ class WeakSubscriptionsTest {
 
     @Test
     void snapshotOfAnUnknownKeyIsEmpty() {
-        assertTrue(this.subscriptions.snapshot("a").isEmpty());
+        Set<Permissible> snapshot = this.subscriptions.snapshot("a");
+
+        assertTrue(snapshot.isEmpty());
     }
 
     @Test
@@ -38,7 +40,9 @@ class WeakSubscriptionsTest {
         this.subscriptions.subscribe("a", this.first);
         this.subscriptions.subscribe("a", this.second);
 
-        assertEquals(Set.of(this.first, this.second), this.subscriptions.snapshot("a"));
+        Set<Permissible> snapshot = this.subscriptions.snapshot("a");
+
+        assertEquals(Set.of(this.first, this.second), snapshot);
     }
 
     @Test
@@ -56,7 +60,9 @@ class WeakSubscriptionsTest {
         this.subscriptions.subscribe("a", this.second);
         this.subscriptions.unsubscribe("a", this.first);
 
-        assertEquals(Set.of(this.second), this.subscriptions.snapshot("a"));
+        Set<Permissible> found = this.subscriptions.snapshot("a");
+
+        assertEquals(Set.of(this.second), found);
     }
 
     @Test
@@ -64,13 +70,17 @@ class WeakSubscriptionsTest {
         this.subscriptions.subscribe("a", this.first);
         this.subscriptions.unsubscribe("a", this.first);
 
-        assertTrue(this.subscriptions.snapshot("a").isEmpty());
+        Set<Permissible> found = this.subscriptions.snapshot("a");
+
+        assertTrue(found.isEmpty());
     }
 
     @Test
     void unsubscribeFromUnknownKeyDoesNothing() {
         this.subscriptions.unsubscribe("a", this.first);
 
-        assertTrue(this.subscriptions.snapshot("a").isEmpty());
+        Set<Permissible> found = this.subscriptions.snapshot("a");
+
+        assertTrue(found.isEmpty());
     }
 }

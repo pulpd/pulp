@@ -20,18 +20,21 @@ class LowerCaseNameKeyTest {
 
     @Test
     void lowercasesTheName() {
-        assertEquals("worldedit", this.keys.of("WorldEdit"));
+        String key = this.keys.of("WorldEdit");
+
+        assertEquals("worldedit", key);
     }
 
     @Test
     @ResourceLock(Resources.LOCALE)
     void ignoresTheDefaultLocale() {
         Locale original = Locale.getDefault();
-
         try {
             Locale.setDefault(Locale.forLanguageTag("tr-TR"));
 
-            assertEquals("title", this.keys.of("TITLE"));
+            String key = this.keys.of("TITLE");
+
+            assertEquals("title", key);
         } finally {
             Locale.setDefault(original);
         }
