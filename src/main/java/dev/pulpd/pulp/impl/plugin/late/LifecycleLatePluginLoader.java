@@ -1,5 +1,6 @@
 package dev.pulpd.pulp.impl.plugin.late;
 
+import dev.pulpd.pulp.impl.plugin.declaration.PluginDeclarations;
 import dev.pulpd.pulp.impl.plugin.dependency.LoadFailure;
 import dev.pulpd.pulp.impl.plugin.dependency.order.SortResult;
 import dev.pulpd.pulp.impl.plugin.late.plan.LoadPlanner;
@@ -39,6 +40,7 @@ public final class LifecycleLatePluginLoader implements LatePluginLoader {
     private final PluginLifecycle lifecycle;
     private final LoadPlanner planner;
     private final CandidateReader reader;
+    private final PluginDeclarations declarations;
     private final JarCheck jars;
     private final FolderSourceFactory folders;
     private final FileSourceFactory files;
@@ -51,14 +53,15 @@ public final class LifecycleLatePluginLoader implements LatePluginLoader {
      * @param lifecycle loads plugins and knows the loaded ones
      * @param planner decides what can be loaded and in what order
      * @param reader reads a single jar
+     * @param declarations records what each plugin accepted for loading declares
      * @param scanners creates the scanner that reads the jars of a source
      * @param logger where plugins that cannot be loaded are reported
      */
     @UnitTestIgnored(reason = "only wires the default dependencies")
     public LifecycleLatePluginLoader(PluginLifecycle lifecycle, LoadPlanner planner, CandidateReader reader,
-                                     CandidateScannerFactory scanners, Logger logger) {
-        this(lifecycle, planner, reader, new NamedJarCheck(), DirectoryPluginSource::new, ListPluginSource::new,
-                scanners, logger);
+                                     PluginDeclarations declarations, CandidateScannerFactory scanners, Logger logger) {
+        this(lifecycle, planner, reader, declarations, new NamedJarCheck(), DirectoryPluginSource::new,
+                ListPluginSource::new, scanners, logger);
     }
 
     /**
@@ -67,18 +70,20 @@ public final class LifecycleLatePluginLoader implements LatePluginLoader {
      * @param lifecycle loads plugins and knows the loaded ones
      * @param planner decides what can be loaded and in what order
      * @param reader reads a single jar
+     * @param declarations records what each plugin accepted for loading declares
      * @param jars tells which files are jars
      * @param folders creates the source for a folder
      * @param files creates the source for a list of files
      * @param scanners creates the scanner that reads the jars of a source
      * @param logger where plugins that cannot be loaded are reported
      */
-    LifecycleLatePluginLoader(PluginLifecycle lifecycle, LoadPlanner planner, CandidateReader reader, JarCheck jars,
-                              FolderSourceFactory folders, FileSourceFactory files, CandidateScannerFactory scanners,
-                              Logger logger) {
+    LifecycleLatePluginLoader(PluginLifecycle lifecycle, LoadPlanner planner, CandidateReader reader,
+                              PluginDeclarations declarations, JarCheck jars, FolderSourceFactory folders,
+                              FileSourceFactory files, CandidateScannerFactory scanners, Logger logger) {
         this.lifecycle = lifecycle;
         this.planner = planner;
         this.reader = reader;
+        this.declarations = declarations;
         this.jars = jars;
         this.folders = folders;
         this.files = files;
@@ -93,6 +98,7 @@ public final class LifecycleLatePluginLoader implements LatePluginLoader {
         boolean loaded = false;
         try {
             check(candidate);
+            this.declarations.declare(List.of(candidate));
             JavaPlugin plugin = construct(candidate);
             loaded = true;
             return plugin;
@@ -144,6 +150,9 @@ public final class LifecycleLatePluginLoader implements LatePluginLoader {
         for (LoadFailure failure : plan.failures())
             this.logger.error("Could not load {}: {}", failure.plugin(), failure.reason());
         found.stream().filter(candidate -> !plan.order().contains(candidate)).forEach(this::close);
+        this.declarations.declare(plan.order().stream()
+                .filter(candidate -> !this.lifecycle.isKnown(candidate.name()))
+                .toList());
         List<JavaPlugin> loaded = new ArrayList<>();
         for (PluginCandidate candidate : plan.order())
             loadPlanned(candidate, loaded);

@@ -1,5 +1,6 @@
 package dev.pulpd.pulp.impl.plugin.lifecycle;
 
+import dev.pulpd.pulp.impl.plugin.declaration.PluginDeclarations;
 import dev.pulpd.pulp.impl.plugin.dependency.LoadFailure;
 import dev.pulpd.pulp.impl.plugin.dependency.order.SortResult;
 import dev.pulpd.pulp.impl.plugin.key.NameKey;
@@ -35,6 +36,7 @@ public final class DefaultPluginLifecycle implements PluginLifecycle {
     private final ManagedPluginFactory factory;
     private final PluginTransitions transitions;
     private final PluginStates states;
+    private final PluginDeclarations declarations;
     private final DependentFinder dependents;
     private final DependentRetirement retirement;
     private final NameKey keys;
@@ -50,18 +52,21 @@ public final class DefaultPluginLifecycle implements PluginLifecycle {
      * @param states remembers each plugin's state
      * @param dependents finds the plugins that require another plugin
      * @param retirement deals with the dependents of a plugin before its class loader is closed
+     * @param declarations records what each plugin accepted for loading declares
      * @param keys turns plugin names into map keys
      * @param logger where load failures are logged
      */
     public DefaultPluginLifecycle(PluginDiscovery discovery, ManagedPluginFactory factory,
                                   PluginTransitions transitions, PluginStates states, DependentFinder dependents,
-                                  DependentRetirement retirement, NameKey keys, Logger logger) {
+                                  DependentRetirement retirement, PluginDeclarations declarations, NameKey keys,
+                                  Logger logger) {
         this.discovery = discovery;
         this.factory = factory;
         this.transitions = transitions;
         this.states = states;
         this.dependents = dependents;
         this.retirement = retirement;
+        this.declarations = declarations;
         this.keys = keys;
         this.logger = logger;
     }
@@ -77,6 +82,7 @@ public final class DefaultPluginLifecycle implements PluginLifecycle {
         }
         for (LoadFailure failure : sorted.failures())
             this.logger.error("Could not load {}: {}", failure.plugin(), failure.reason());
+        this.declarations.declare(sorted.order().stream().filter(candidate -> !isKnown(candidate.name())).toList());
         Set<String> skipped = new HashSet<>();
         for (PluginCandidate candidate : sorted.order())
             if (!skipped.contains(this.keys.of(candidate.name())) && !isKnown(candidate.name()))
@@ -123,6 +129,7 @@ public final class DefaultPluginLifecycle implements PluginLifecycle {
         disableAll();
         this.plugins = new LinkedHashMap<>();
         this.states.clear();
+        this.declarations.clear();
     }
 
     @Override

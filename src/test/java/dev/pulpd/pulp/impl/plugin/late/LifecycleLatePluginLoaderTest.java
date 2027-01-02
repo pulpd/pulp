@@ -2,6 +2,7 @@ package dev.pulpd.pulp.impl.plugin.late;
 
 import com.google.common.jimfs.Configuration;
 import com.google.common.jimfs.Jimfs;
+import dev.pulpd.pulp.impl.plugin.declaration.PluginDeclarations;
 import dev.pulpd.pulp.impl.plugin.dependency.Dependency;
 import dev.pulpd.pulp.impl.plugin.dependency.DependencyPosition;
 import dev.pulpd.pulp.impl.plugin.dependency.LoadFailure;
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.Logger;
@@ -58,6 +60,9 @@ class LifecycleLatePluginLoaderTest {
     private CandidateReader reader;
 
     @Mock
+    private PluginDeclarations declarations;
+
+    @Mock
     private JarCheck jars;
 
     @Mock
@@ -87,8 +92,8 @@ class LifecycleLatePluginLoaderTest {
     @BeforeEach
     void setUp() {
         this.fs = Jimfs.newFileSystem(Configuration.unix());
-        this.loader = new LifecycleLatePluginLoader(this.lifecycle, this.planner, this.reader, this.jars, this.folders,
-                this.files, this.scanners, this.logger);
+        this.loader = new LifecycleLatePluginLoader(this.lifecycle, this.planner, this.reader, this.declarations,
+                this.jars, this.folders, this.files, this.scanners, this.logger);
     }
 
     @AfterEach
@@ -377,5 +382,42 @@ class LifecycleLatePluginLoaderTest {
         InvalidPluginException thrown = assertThrows(InvalidPluginException.class, () -> this.loader.load(jar));
 
         assertSame(failure, thrown);
+    }
+
+    @Test
+    void declaresTheJarsPluginBeforeLoadingIt() throws Exception {
+        Path jar = jar();
+        PluginCandidate demo = PluginCandidates.candidate();
+        when(this.reader.read(jar)).thenReturn(demo);
+        when(this.lifecycle.live()).thenReturn(List.of());
+        when(this.planner.missing(demo, List.of())).thenReturn(List.of());
+        planned(List.of(demo), new SortResult(List.of(demo), List.of()));
+        when(this.lifecycle.load(demo)).thenReturn(this.plugin);
+
+        this.loader.load(jar);
+
+        InOrder order = inOrder(this.declarations, this.lifecycle);
+        order.verify(this.declarations).declare(List.of(demo));
+        order.verify(this.lifecycle).load(demo);
+    }
+
+    @Test
+    void declaresEveryPlannedPluginBeforeTheFirstOneLoads() throws Exception {
+        PluginCandidate first = PluginCandidates.candidate("First");
+        PluginCandidate second = PluginCandidates.candidate("Second");
+        found(first, second);
+        when(this.lifecycle.live()).thenReturn(List.of());
+        planned(List.of(first, second), new SortResult(List.of(first, second), List.of()));
+        when(this.lifecycle.isKnown("First")).thenReturn(false);
+        when(this.lifecycle.isKnown("Second")).thenReturn(false);
+        when(this.planner.missing(any(), eq(List.of()))).thenReturn(List.of());
+        when(this.lifecycle.load(first)).thenReturn(this.plugin);
+        when(this.lifecycle.load(second)).thenReturn(this.plugin);
+
+        this.loader.loadFiles(List.of());
+
+        InOrder order = inOrder(this.declarations, this.lifecycle);
+        order.verify(this.declarations).declare(List.of(first, second));
+        order.verify(this.lifecycle).load(first);
     }
 }

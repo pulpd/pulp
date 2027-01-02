@@ -1,5 +1,6 @@
 package dev.pulpd.pulp.impl.plugin.lifecycle;
 
+import dev.pulpd.pulp.impl.plugin.declaration.PluginDeclarations;
 import dev.pulpd.pulp.impl.plugin.dependency.LoadFailure;
 import dev.pulpd.pulp.impl.plugin.dependency.order.SortResult;
 import dev.pulpd.pulp.impl.plugin.key.NameKey;
@@ -57,6 +58,9 @@ class DefaultPluginLifecycleTest {
     private DependentRetirement retirement;
 
     @Mock
+    private PluginDeclarations declarations;
+
+    @Mock
     private Logger logger;
 
     @Mock
@@ -67,7 +71,7 @@ class DefaultPluginLifecycleTest {
     @BeforeEach
     void setUp() {
         this.lifecycle = new DefaultPluginLifecycle(this.discovery, this.factory, this.transitions, this.states,
-                this.dependents, this.retirement, this.keys, this.logger);
+                this.dependents, this.retirement, this.declarations, this.keys, this.logger);
     }
 
     private void discovered(ManagedPlugin... plugins) throws Exception {
@@ -475,5 +479,37 @@ class DefaultPluginLifecycleTest {
         boolean known = this.lifecycle.isKnown("Demo");
 
         assertFalse(known);
+    }
+
+    @Test
+    void declaresEveryPluginBeforeTheFirstOneLoads() throws Exception {
+        ManagedPlugin core = ManagedPlugins.managed("Core");
+        ManagedPlugin shop = ManagedPlugins.managed("Shop");
+        discovered(core, shop);
+
+        this.lifecycle.loadAll();
+
+        InOrder order = inOrder(this.declarations, this.factory);
+        order.verify(this.declarations).declare(List.of(core.candidate(), shop.candidate()));
+        order.verify(this.factory).create(core.candidate());
+    }
+
+    @Test
+    void doesNotDeclareAKnownPluginAgain() throws Exception {
+        ManagedPlugin demo = ManagedPlugins.managed("Demo");
+        loaded(demo);
+
+        this.lifecycle.loadAll();
+
+        InOrder order = inOrder(this.declarations);
+        order.verify(this.declarations).declare(List.of(demo.candidate()));
+        order.verify(this.declarations).declare(List.of());
+    }
+
+    @Test
+    void forgetsTheDeclarationsWhenCleared() {
+        this.lifecycle.clear();
+
+        verify(this.declarations).clear();
     }
 }
