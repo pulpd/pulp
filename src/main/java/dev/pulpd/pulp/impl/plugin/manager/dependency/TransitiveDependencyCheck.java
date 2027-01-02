@@ -9,13 +9,12 @@ import io.papermc.paper.plugin.configuration.PluginMeta;
 public interface TransitiveDependencyCheck {
 
     /**
-     * Checks whether a plugin needs another plugin, directly or through the plugins in
-     * between.
+     * Checks whether a plugin depends on another, directly or through the plugins in between.
      *
      * @param plugin the plugin that may depend on the other
      * @param dependency the plugin that may be depended on
-     * @return true if {@code dependency} is a hard or soft dependency of {@code plugin},
-     *         or one of its dependencies
+     * @return true if {@code plugin} reaches {@code dependency} through hard or soft dependencies
+     *         that join the classpath; a plugin counts as depending on itself
      */
     boolean isTransitive(PluginMeta plugin, PluginMeta dependency);
 }
