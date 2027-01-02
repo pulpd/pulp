@@ -7,6 +7,7 @@ import dev.pulpd.pulp.impl.plugin.dependency.Dependency;
 import dev.pulpd.pulp.impl.plugin.dependency.DependencyPosition;
 import dev.pulpd.pulp.impl.plugin.descriptor.Descriptor;
 import dev.pulpd.pulp.impl.plugin.descriptor.DescriptorKind;
+import io.papermc.paper.plugin.configuration.PluginMeta;
 import org.bukkit.plugin.InvalidDescriptionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -100,5 +101,60 @@ class PaperDescriptorFormatTest {
         Descriptor descriptor = parse(HEADER);
 
         assertFalse(descriptor.openClassLoader());
+    }
+
+    private static final String DEPENDENCIES = """
+            dependencies:
+              server:
+                Required:
+                  load: BEFORE
+                Optional:
+                  required: false
+                Apart:
+                  join-classpath: false
+                Later:
+                  required: false
+                  load: AFTER
+                  join-classpath: false
+            """;
+
+    @Test
+    void listsTheRequiredDependenciesThatJoinTheClasspathAsDepend() throws Exception {
+        Descriptor descriptor = parse(HEADER + DEPENDENCIES);
+
+        assertEquals(List.of("Required"), descriptor.meta().getPluginDependencies());
+    }
+
+    @Test
+    void listsTheOptionalDependenciesThatJoinTheClasspathAsSoftDepend() throws Exception {
+        Descriptor descriptor = parse(HEADER + DEPENDENCIES);
+
+        assertEquals(List.of("Optional"), descriptor.meta().getPluginSoftDependencies());
+    }
+
+    @Test
+    void listsTheDependenciesThatLoadAfterAsLoadBefore() throws Exception {
+        Descriptor descriptor = parse(HEADER + DEPENDENCIES);
+
+        assertEquals(List.of("Later"), descriptor.meta().getLoadBeforePlugins());
+    }
+
+    @Test
+    void ignoresTopLevelDependencyLists() throws Exception {
+        Descriptor descriptor = parse(HEADER + "depend: [Core]\nsoftdepend: [Map]\nloadbefore: [Chat]\n");
+
+        PluginMeta meta = descriptor.meta();
+
+        assertEquals(List.of(List.of(), List.of(), List.of()), List.of(meta.getPluginDependencies(),
+                meta.getPluginSoftDependencies(), meta.getLoadBeforePlugins()));
+    }
+
+    @Test
+    void keepsASlashInAPermissionName() throws Exception {
+        Descriptor descriptor = parse(HEADER + "permissions:\n  shop/use:\n    description: Use\n");
+
+        PluginMeta meta = descriptor.meta();
+
+        assertEquals("shop/use", meta.getPermissions().getFirst().getName());
     }
 }
