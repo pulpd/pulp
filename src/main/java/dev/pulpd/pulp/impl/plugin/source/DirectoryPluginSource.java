@@ -6,10 +6,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.stream.Stream;
 
 import dev.pulpd.pulp.impl.plugin.source.archive.ArchiveOpener;
+import dev.pulpd.pulp.impl.plugin.source.check.JarCheck;
+import dev.pulpd.pulp.impl.plugin.source.check.NamedJarCheck;
 import dev.pulpd.pulp.impl.test.UnitTestIgnored;
 import org.slf4j.Logger;
 
@@ -21,6 +22,7 @@ public final class DirectoryPluginSource implements PluginSource {
     private final Path folder;
     private final Logger logger;
     private final ArchiveOpener opener;
+    private final JarCheck jars;
 
     /**
      * Creates a source for one folder that opens each jar as a {@link JarPluginArchive}.
@@ -30,7 +32,7 @@ public final class DirectoryPluginSource implements PluginSource {
      */
     @UnitTestIgnored(reason = "only wires the default dependencies")
     public DirectoryPluginSource(Path folder, Logger logger) {
-        this(folder, logger, JarPluginArchive::open);
+        this(folder, logger, JarPluginArchive::open, new NamedJarCheck());
     }
 
     /**
@@ -39,11 +41,13 @@ public final class DirectoryPluginSource implements PluginSource {
      * @param folder the folder to list
      * @param logger where jars that cannot be opened are reported
      * @param opener opens each jar found
+     * @param jars tells which files are jars
      */
-    DirectoryPluginSource(Path folder, Logger logger, ArchiveOpener opener) {
+    DirectoryPluginSource(Path folder, Logger logger, ArchiveOpener opener, JarCheck jars) {
         this.folder = folder;
         this.logger = logger;
         this.opener = opener;
+        this.jars = jars;
     }
 
     /**
@@ -59,7 +63,7 @@ public final class DirectoryPluginSource implements PluginSource {
         if (!Files.isDirectory(this.folder)) return List.of();
         List<PluginArchive> archives = new ArrayList<>();
         try (Stream<Path> files = Files.list(this.folder)) {
-            for (Path jar : files.filter(DirectoryPluginSource::isJar).sorted().toList()) {
+            for (Path jar : files.filter(this.jars::isJar).sorted().toList()) {
                 try {
                     archives.add(this.opener.open(jar));
                 } catch (IOException e) {
@@ -68,9 +72,5 @@ public final class DirectoryPluginSource implements PluginSource {
             }
         }
         return Collections.unmodifiableList(archives);
-    }
-
-    private static boolean isJar(Path file) {
-        return Files.isRegularFile(file) && file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar");
     }
 }

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystem;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.jar.Manifest;
@@ -102,5 +103,12 @@ class JarPluginArchiveTest {
         this.archive.close();
 
         assertThrows(IOException.class, () -> this.archive.open("plugin.yml"));
+    }
+
+    @Test
+    void reportsAFileThatIsNotAZipAsUnreadable() throws Exception {
+        Path text = Files.writeString(this.memory.getPath("/broken.JAR"), "not a zip");
+
+        assertThrows(IOException.class, () -> JarPluginArchive.open(text));
     }
 }

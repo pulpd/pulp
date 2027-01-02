@@ -2,10 +2,7 @@ package dev.pulpd.pulp.impl.plugin.source;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.FileSystem;
-import java.nio.file.FileSystems;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.file.*;
 import java.util.jar.Manifest;
 
 import org.jspecify.annotations.Nullable;
@@ -32,7 +29,11 @@ public final class JarPluginArchive implements PluginArchive {
      * @throws IOException if the file isn't a readable zip
      */
     public static JarPluginArchive open(Path location) throws IOException {
-        return new JarPluginArchive(location, FileSystems.newFileSystem(location));
+        try {
+            return new JarPluginArchive(location, FileSystems.newFileSystem(location));
+        } catch (ProviderNotFoundException e) {
+            throw new IOException(location.getFileName() + " is not a readable zip", e);
+        }
     }
 
     @Override

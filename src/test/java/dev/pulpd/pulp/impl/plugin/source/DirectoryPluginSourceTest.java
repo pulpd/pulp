@@ -9,6 +9,7 @@ import java.util.List;
 import com.google.common.jimfs.Configuration;
 import com.google.common.jimfs.Jimfs;
 import dev.pulpd.pulp.impl.plugin.source.archive.ArchiveOpener;
+import dev.pulpd.pulp.impl.plugin.source.check.JarCheck;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,9 @@ class DirectoryPluginSourceTest {
     private ArchiveOpener opener;
 
     @Mock
+    private JarCheck jars;
+
+    @Mock
     private PluginArchive first;
 
     @Mock
@@ -47,7 +51,7 @@ class DirectoryPluginSourceTest {
     void setUp() throws IOException {
         this.fs = Jimfs.newFileSystem(Configuration.unix());
         this.folder = Files.createDirectory(this.fs.getPath("/plugins"));
-        this.source = new DirectoryPluginSource(this.folder, this.logger, this.opener);
+        this.source = new DirectoryPluginSource(this.folder, this.logger, this.opener, this.jars);
     }
 
     @AfterEach
@@ -57,7 +61,8 @@ class DirectoryPluginSourceTest {
 
     @Test
     void isEmptyWhenTheFolderIsMissing() throws IOException {
-        DirectoryPluginSource missing = new DirectoryPluginSource(this.fs.getPath("/nowhere"), this.logger, this.opener);
+        DirectoryPluginSource missing = new DirectoryPluginSource(this.fs.getPath("/nowhere"), this.logger, this.opener,
+                this.jars);
 
         List<PluginArchive> archives = missing.open();
 
@@ -66,11 +71,13 @@ class DirectoryPluginSourceTest {
     }
 
     @Test
-    void opensOnlyJarFilesInNameOrder() throws IOException {
-        Path b = Files.createFile(this.folder.resolve("b.JAR"));
+    void opensOnlyTheJarsInNameOrder() throws IOException {
+        Path b = Files.createFile(this.folder.resolve("b.jar"));
         Path a = Files.createFile(this.folder.resolve("a.jar"));
-        Files.createFile(this.folder.resolve("nodes.txt"));
-        Files.createDirectory(this.folder.resolve("folder.jar"));
+        Path text = Files.createFile(this.folder.resolve("nodes.txt"));
+        when(this.jars.isJar(a)).thenReturn(true);
+        when(this.jars.isJar(b)).thenReturn(true);
+        when(this.jars.isJar(text)).thenReturn(false);
         when(this.opener.open(a)).thenReturn(this.first);
         when(this.opener.open(b)).thenReturn(this.second);
 
@@ -83,6 +90,7 @@ class DirectoryPluginSourceTest {
     void logsAJarThatCannotBeOpened() throws IOException {
         Path bad = Files.createFile(this.folder.resolve("bad.jar"));
         IOException failure = new IOException("not a zip");
+        when(this.jars.isJar(bad)).thenReturn(true);
         when(this.opener.open(bad)).thenThrow(failure);
 
         this.source.open();
@@ -94,6 +102,8 @@ class DirectoryPluginSourceTest {
     void skipsAJarThatCannotBeOpened() throws IOException {
         Path bad = Files.createFile(this.folder.resolve("bad.jar"));
         Path good = Files.createFile(this.folder.resolve("good.jar"));
+        when(this.jars.isJar(bad)).thenReturn(true);
+        when(this.jars.isJar(good)).thenReturn(true);
         when(this.opener.open(bad)).thenThrow(new IOException("not a zip"));
         when(this.opener.open(good)).thenReturn(this.first);
 
