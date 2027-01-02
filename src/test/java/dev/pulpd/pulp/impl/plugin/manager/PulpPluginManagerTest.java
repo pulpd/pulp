@@ -2,6 +2,7 @@ package dev.pulpd.pulp.impl.plugin.manager;
 
 import dev.pulpd.pulp.impl.event.dispatch.EventDispatcher;
 import dev.pulpd.pulp.impl.event.register.EventRegistrar;
+import dev.pulpd.pulp.impl.plugin.late.LatePluginLoader;
 import dev.pulpd.pulp.impl.plugin.lifecycle.PluginLifecycle;
 import dev.pulpd.pulp.impl.plugin.manager.dependency.TransitiveDependencyCheck;
 import io.papermc.paper.plugin.PermissionManager;
@@ -34,6 +35,9 @@ class PulpPluginManagerTest {
 
     @Mock
     private PluginLifecycle lifecycle;
+
+    @Mock
+    private LatePluginLoader late;
 
     @Mock
     private EventDispatcher events;
@@ -75,7 +79,7 @@ class PulpPluginManagerTest {
 
     @BeforeEach
     void setUp() {
-        this.manager = new PulpPluginManager(this.lifecycle, this.events, this.registrar, this.permissions,
+        this.manager = new PulpPluginManager(this.lifecycle, this.late, this.events, this.registrar, this.permissions,
                 this.dependencies);
     }
 
@@ -333,18 +337,33 @@ class PulpPluginManagerTest {
     }
 
     @Test
-    void refusesToLoadAPlugin() {
-        assertThrows(UnsupportedOperationException.class, () -> this.manager.loadPlugin(new File("a.jar")));
+    void loadsAPluginFromItsFile() throws Exception {
+        File file = new File("a.jar");
+        when(this.late.load(file.toPath())).thenReturn(this.plugin);
+
+        Plugin loaded = this.manager.loadPlugin(file);
+
+        assertSame(this.plugin, loaded);
     }
 
     @Test
-    void refusesToLoadAPluginDirectory() {
-        assertThrows(UnsupportedOperationException.class, () -> this.manager.loadPlugins(new File("plugins")));
+    void loadsThePluginsOfADirectory() {
+        File directory = new File("more");
+        when(this.late.loadFolder(directory.toPath())).thenReturn(List.of(this.plugin));
+
+        Plugin[] loaded = this.manager.loadPlugins(directory);
+
+        assertArrayEquals(new Plugin[]{this.plugin}, loaded);
     }
 
     @Test
-    void refusesToLoadPluginFiles() {
-        assertThrows(UnsupportedOperationException.class, () -> this.manager.loadPlugins(new File[0]));
+    void loadsThePluginsOfSomeFiles() {
+        File file = new File("a.jar");
+        when(this.late.loadFiles(List.of(file.toPath()))).thenReturn(List.of(this.plugin));
+
+        Plugin[] loaded = this.manager.loadPlugins(new File[]{file});
+
+        assertArrayEquals(new Plugin[]{this.plugin}, loaded);
     }
 
     @Test

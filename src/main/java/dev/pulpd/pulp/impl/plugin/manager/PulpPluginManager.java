@@ -2,6 +2,7 @@ package dev.pulpd.pulp.impl.plugin.manager;
 
 import dev.pulpd.pulp.impl.event.dispatch.EventDispatcher;
 import dev.pulpd.pulp.impl.event.register.EventRegistrar;
+import dev.pulpd.pulp.impl.plugin.late.LatePluginLoader;
 import dev.pulpd.pulp.impl.plugin.lifecycle.PluginLifecycle;
 import dev.pulpd.pulp.impl.plugin.manager.dependency.TransitiveDependencyCheck;
 import io.papermc.paper.plugin.PermissionManager;
@@ -15,22 +16,24 @@ import org.bukkit.plugin.*;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
 /**
  * Gives plugins Bukkit's plugin manager, delegating each job to Pulp's respective handler.
  *
- * <p>Plugins are found and loaded by Pulp's own loader before any plugin runs, so the methods that
- * load plugins at runtime, {@code loadPlugin}, {@code loadPlugins}, {@code registerInterface} and
- * {@code clearPlugins}, throw {@link UnsupportedOperationException} as does
- * {@code overridePermissionManager}
+ * <p>{@code loadPlugin} and {@code loadPlugins} load plugins without enabling them.
+ * {@code registerInterface}, {@code clearPlugins} and {@code overridePermissionManager} throw
+ * {@link UnsupportedOperationException}.
  *
- * <p>Plugin methods must be called from the server thread.
+ * <p>Plugin methods must be called from the server thread, except {@code getPlugin},
+ * {@code getPlugins} and {@code isPluginEnabled}, which may be called from any thread.
  */
 public final class PulpPluginManager implements PluginManager {
 
     private final PluginLifecycle lifecycle;
+    private final LatePluginLoader late;
     private final EventDispatcher events;
     private final EventRegistrar registrar;
     private final PermissionManager permissions;
@@ -40,20 +43,22 @@ public final class PulpPluginManager implements PluginManager {
      * Creates the manager.
      *
      * @param lifecycle loads, enables and disables plugins and lists them
+     * @param late loads plugins from files after startup
      * @param events delivers events to listeners
      * @param registrar registers event handlers
      * @param permissions keeps the permissions and their defaults
      * @param dependencies tells whether one plugin depends on another
      */
-    public PulpPluginManager(PluginLifecycle lifecycle, EventDispatcher events, EventRegistrar registrar,
-                             PermissionManager permissions, TransitiveDependencyCheck dependencies) {
+    public PulpPluginManager(PluginLifecycle lifecycle, LatePluginLoader late, EventDispatcher events,
+                             EventRegistrar registrar, PermissionManager permissions,
+                             TransitiveDependencyCheck dependencies) {
         this.lifecycle = lifecycle;
+        this.late = late;
         this.events = events;
         this.registrar = registrar;
         this.permissions = permissions;
         this.dependencies = dependencies;
     }
-
 
     @Override
     @Deprecated(forRemoval = true)
@@ -69,7 +74,7 @@ public final class PulpPluginManager implements PluginManager {
 
     @Override
     public Plugin[] getPlugins() {
-        return this.lifecycle.plugins().toArray(new Plugin[0]);
+        return this.lifecycle.plugins().toArray(Plugin[]::new);
     }
 
     @Override
@@ -83,18 +88,18 @@ public final class PulpPluginManager implements PluginManager {
     }
 
     @Override
-    public @Nullable Plugin loadPlugin(File file) {
-        throw unsupported("Loading a plugin at runtime");
+    public @Nullable Plugin loadPlugin(File file) throws InvalidPluginException, InvalidDescriptionException {
+        return this.late.load(file.toPath());
     }
 
     @Override
     public Plugin[] loadPlugins(File directory) {
-        throw unsupported("Loading a plugin at runtime");
+        return this.late.loadFolder(directory.toPath()).toArray(Plugin[]::new);
     }
 
     @Override
     public Plugin[] loadPlugins(File[] files) {
-        throw unsupported("Loading a plugin at runtime");
+        return this.late.loadFiles(Arrays.stream(files).map(File::toPath).toList()).toArray(Plugin[]::new);
     }
 
     @Override
