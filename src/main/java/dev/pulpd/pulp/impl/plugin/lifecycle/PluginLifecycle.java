@@ -68,6 +68,11 @@ public interface PluginLifecycle {
     void disableAll();
 
     /**
+     * Disables every plugin and forgets them all so that their names can be loaded again.
+     */
+    void clear();
+
+    /**
      * Enables one loaded plugin.
      *
      * @param name the plugin's name

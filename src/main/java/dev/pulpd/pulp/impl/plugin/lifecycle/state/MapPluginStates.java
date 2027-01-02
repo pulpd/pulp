@@ -41,4 +41,9 @@ public final class MapPluginStates implements PluginStates {
     public void set(ManagedPlugin plugin, PluginState state) {
         this.states.put(this.keys.of(plugin.name()), state);
     }
+
+    @Override
+    public void clear() {
+        this.states.clear();
+    }
 }

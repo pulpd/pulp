@@ -5,7 +5,6 @@ import org.bukkit.plugin.Plugin;
 /**
  * Removes the event handlers a plugin registered.
  */
-@FunctionalInterface
 public interface HandlerUnregistrar {
 
     /**
@@ -14,4 +13,9 @@ public interface HandlerUnregistrar {
      * @param plugin the plugin whose handlers go
      */
     void unregisterAll(Plugin plugin);
+
+    /**
+     * Removes every handler of every plugin from every event.
+     */
+    void unregisterEverything();
 }

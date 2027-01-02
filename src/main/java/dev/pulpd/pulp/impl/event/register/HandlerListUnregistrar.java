@@ -17,4 +17,9 @@ public final class HandlerListUnregistrar implements HandlerUnregistrar {
     public void unregisterAll(Plugin plugin) {
         HandlerList.unregisterAll(plugin);
     }
+
+    @Override
+    public void unregisterEverything() {
+        HandlerList.unregisterAll();
+    }
 }

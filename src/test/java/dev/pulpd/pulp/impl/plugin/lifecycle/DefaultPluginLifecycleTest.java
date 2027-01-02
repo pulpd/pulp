@@ -442,4 +442,38 @@ class DefaultPluginLifecycleTest {
 
         verify(this.factory).create(demo.candidate());
     }
+
+    @Test
+    void disablesEveryPluginWhenCleared() throws Exception {
+        ManagedPlugin demo = ManagedPlugins.managed("Demo");
+        loaded(demo);
+        when(this.states.of(demo)).thenReturn(PluginState.ENABLED);
+
+        this.lifecycle.clear();
+
+        verify(this.transitions).disable(demo);
+    }
+
+    @Test
+    void forgetsTheStatesWhenCleared() throws Exception {
+        ManagedPlugin demo = ManagedPlugins.managed("Demo");
+        loaded(demo);
+        when(this.states.of(demo)).thenReturn(PluginState.DISABLED);
+
+        this.lifecycle.clear();
+
+        verify(this.states).clear();
+    }
+
+    @Test
+    void forgetsThePluginsWhenCleared() throws Exception {
+        ManagedPlugin demo = ManagedPlugins.managed("Demo");
+        loaded(demo);
+        when(this.states.of(demo)).thenReturn(PluginState.DISABLED);
+        this.lifecycle.clear();
+
+        boolean known = this.lifecycle.isKnown("Demo");
+
+        assertFalse(known);
+    }
 }

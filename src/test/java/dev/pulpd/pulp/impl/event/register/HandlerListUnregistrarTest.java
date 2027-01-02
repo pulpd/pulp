@@ -32,4 +32,13 @@ class HandlerListUnregistrarTest {
             lists.verify(() -> HandlerList.unregisterAll(this.plugin));
         }
     }
+
+    @Test
+    void removesEveryHandler() {
+        try (MockedStatic<HandlerList> lists = mockStatic(HandlerList.class)) {
+            this.unregistrar.unregisterEverything();
+
+            lists.verify(HandlerList::unregisterAll);
+        }
+    }
 }

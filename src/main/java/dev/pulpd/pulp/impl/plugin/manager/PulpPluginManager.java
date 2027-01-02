@@ -2,6 +2,7 @@ package dev.pulpd.pulp.impl.plugin.manager;
 
 import dev.pulpd.pulp.impl.event.dispatch.EventDispatcher;
 import dev.pulpd.pulp.impl.event.register.EventRegistrar;
+import dev.pulpd.pulp.impl.event.register.HandlerUnregistrar;
 import dev.pulpd.pulp.impl.plugin.late.LatePluginLoader;
 import dev.pulpd.pulp.impl.plugin.lifecycle.PluginLifecycle;
 import dev.pulpd.pulp.impl.plugin.manager.dependency.TransitiveDependencyCheck;
@@ -24,7 +25,7 @@ import java.util.Set;
  * Gives plugins Bukkit's plugin manager, delegating each job to Pulp's respective handler.
  *
  * <p>{@code loadPlugin} and {@code loadPlugins} load plugins without enabling them.
- * {@code registerInterface}, {@code clearPlugins} and {@code overridePermissionManager} throw
+ * {@code registerInterface} and {@code overridePermissionManager} throw
  * {@link UnsupportedOperationException}.
  *
  * <p>Plugin methods must be called from the server thread, except {@code getPlugin},
@@ -36,6 +37,7 @@ public final class PulpPluginManager implements PluginManager {
     private final LatePluginLoader late;
     private final EventDispatcher events;
     private final EventRegistrar registrar;
+    private final HandlerUnregistrar handlers;
     private final PermissionManager permissions;
     private final TransitiveDependencyCheck dependencies;
 
@@ -46,16 +48,18 @@ public final class PulpPluginManager implements PluginManager {
      * @param late loads plugins from files after startup
      * @param events delivers events to listeners
      * @param registrar registers event handlers
+     * @param handlers removes event handlers
      * @param permissions keeps the permissions and their defaults
      * @param dependencies tells whether one plugin depends on another
      */
     public PulpPluginManager(PluginLifecycle lifecycle, LatePluginLoader late, EventDispatcher events,
-                             EventRegistrar registrar, PermissionManager permissions,
+                             EventRegistrar registrar, HandlerUnregistrar handlers, PermissionManager permissions,
                              TransitiveDependencyCheck dependencies) {
         this.lifecycle = lifecycle;
         this.late = late;
         this.events = events;
         this.registrar = registrar;
+        this.handlers = handlers;
         this.permissions = permissions;
         this.dependencies = dependencies;
     }
@@ -109,7 +113,9 @@ public final class PulpPluginManager implements PluginManager {
 
     @Override
     public void clearPlugins() {
-        throw unsupported("Clearing plugins");
+        this.lifecycle.clear();
+        this.permissions.clearPermissions();
+        this.handlers.unregisterEverything();
     }
 
     @Override

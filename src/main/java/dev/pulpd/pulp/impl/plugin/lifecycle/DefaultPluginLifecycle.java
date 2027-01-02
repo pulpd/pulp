@@ -119,6 +119,13 @@ public final class DefaultPluginLifecycle implements PluginLifecycle {
     }
 
     @Override
+    public void clear() {
+        disableAll();
+        this.plugins = new LinkedHashMap<>();
+        this.states.clear();
+    }
+
+    @Override
     public boolean enable(String name) {
         ManagedPlugin plugin = this.plugins.get(this.keys.of(name));
         return plugin != null && this.states.of(plugin) == PluginState.LOADED && enableOne(plugin);

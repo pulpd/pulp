@@ -20,4 +20,9 @@ public interface PluginStates {
      * @param state the plugin's new state
      */
     void set(ManagedPlugin plugin, PluginState state);
+
+    /**
+     * Forgets every state that was set.
+     */
+    void clear();
 }

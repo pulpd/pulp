@@ -46,4 +46,14 @@ class MapPluginStatesTest {
 
         assertEquals(PluginState.ENABLED, state);
     }
+
+    @Test
+    void forgetsEveryStateWhenCleared() {
+        this.states.set(this.plugin, PluginState.LOADED);
+        this.states.clear();
+
+        PluginState state = this.states.of(this.plugin);
+
+        assertEquals(PluginState.LOADED, state);
+    }
 }

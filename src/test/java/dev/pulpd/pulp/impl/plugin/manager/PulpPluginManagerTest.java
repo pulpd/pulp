@@ -2,6 +2,7 @@ package dev.pulpd.pulp.impl.plugin.manager;
 
 import dev.pulpd.pulp.impl.event.dispatch.EventDispatcher;
 import dev.pulpd.pulp.impl.event.register.EventRegistrar;
+import dev.pulpd.pulp.impl.event.register.HandlerUnregistrar;
 import dev.pulpd.pulp.impl.plugin.late.LatePluginLoader;
 import dev.pulpd.pulp.impl.plugin.lifecycle.PluginLifecycle;
 import dev.pulpd.pulp.impl.plugin.manager.dependency.TransitiveDependencyCheck;
@@ -18,6 +19,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -27,8 +29,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class PulpPluginManagerTest {
@@ -44,6 +45,9 @@ class PulpPluginManagerTest {
 
     @Mock
     private EventRegistrar registrar;
+
+    @Mock
+    private HandlerUnregistrar handlers;
 
     @Mock
     private PermissionManager permissions;
@@ -79,8 +83,8 @@ class PulpPluginManagerTest {
 
     @BeforeEach
     void setUp() {
-        this.manager = new PulpPluginManager(this.lifecycle, this.late, this.events, this.registrar, this.permissions,
-                this.dependencies);
+        this.manager = new PulpPluginManager(this.lifecycle, this.late, this.events, this.registrar, this.handlers,
+                this.permissions, this.dependencies);
     }
 
     @Test
@@ -367,8 +371,14 @@ class PulpPluginManagerTest {
     }
 
     @Test
-    void refusesToClearPlugins() {
-        assertThrows(UnsupportedOperationException.class, () -> this.manager.clearPlugins());
+    void clearsThePluginsThenTheirPermissionsAndHandlers() {
+        InOrder order = inOrder(this.lifecycle, this.permissions, this.handlers);
+
+        this.manager.clearPlugins();
+
+        order.verify(this.lifecycle).clear();
+        order.verify(this.permissions).clearPermissions();
+        order.verify(this.handlers).unregisterEverything();
     }
 
     @Test
