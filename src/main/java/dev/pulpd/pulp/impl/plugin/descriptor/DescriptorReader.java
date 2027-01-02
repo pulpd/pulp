@@ -4,7 +4,10 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
+import dev.pulpd.pulp.impl.plugin.descriptor.format.LegacyDescriptorFormat;
+import dev.pulpd.pulp.impl.plugin.descriptor.format.PaperDescriptorFormat;
 import dev.pulpd.pulp.impl.plugin.source.PluginArchive;
+import dev.pulpd.pulp.impl.test.UnitTestIgnored;
 import org.bukkit.plugin.InvalidDescriptionException;
 
 /**
@@ -13,6 +16,15 @@ import org.bukkit.plugin.InvalidDescriptionException;
 public final class DescriptorReader {
 
     private final List<DescriptorFormat> formats;
+
+    /**
+     * Creates a reader for {@code paper-plugin.yml} and {@code plugin.yml} descriptors. An
+     * archive with both files is read from its {@code paper-plugin.yml}.
+     */
+    @UnitTestIgnored(reason = "only wires the default dependencies")
+    public DescriptorReader() {
+        this(List.of(new PaperDescriptorFormat(), new LegacyDescriptorFormat()));
+    }
 
     /**
      * Creates a reader that tries formats in order.

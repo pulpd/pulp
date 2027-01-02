@@ -6,8 +6,6 @@ import dev.pulpd.pulp.impl.event.scan.ListenerScanner;
 import dev.pulpd.pulp.impl.event.scan.ReflectiveListenerMethods;
 import dev.pulpd.pulp.impl.plugin.descriptor.Descriptor;
 import dev.pulpd.pulp.impl.plugin.descriptor.DescriptorReader;
-import dev.pulpd.pulp.impl.plugin.descriptor.format.LegacyDescriptorFormat;
-import dev.pulpd.pulp.impl.plugin.descriptor.format.PaperDescriptorFormat;
 import dev.pulpd.pulp.impl.plugin.source.JarPluginArchive;
 import dev.pulpd.pulp.impl.plugin.source.PluginArchive;
 import dev.pulpd.pulp.impl.plugin.source.archive.ArchiveOpener;
@@ -21,7 +19,6 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.ProviderNotFoundException;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -55,7 +52,7 @@ public final class PulpPluginLoader implements PluginLoader {
                 new AnnotationListenerScanner(new ReflectiveListenerMethods(),
                         new ApiHandlerExecutorFactory(LoggerFactory.getLogger(PulpPluginLoader.class)),
                         LoggerFactory.getLogger(PulpPluginLoader.class)),
-                new DescriptorReader(List.of(new PaperDescriptorFormat(), new LegacyDescriptorFormat())),
+                new DescriptorReader(),
                 JarPluginArchive::open);
     }
 
