@@ -1,9 +1,6 @@
 package dev.pulpd.pulp.impl.plugin.late.read;
 
-import dev.pulpd.pulp.impl.plugin.dependency.Dependency;
-import dev.pulpd.pulp.impl.plugin.dependency.DependencyPosition;
 import dev.pulpd.pulp.impl.plugin.descriptor.Descriptor;
-import dev.pulpd.pulp.impl.plugin.descriptor.DescriptorKind;
 import dev.pulpd.pulp.impl.plugin.descriptor.DescriptorReader;
 import dev.pulpd.pulp.impl.plugin.descriptor.fixture.Descriptors;
 import dev.pulpd.pulp.impl.plugin.scan.PluginCandidate;
@@ -19,12 +16,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
